@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Banana Slides official domains', () => {
+test.describe('DreamPPT official domains', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('hasSeenHelpModal', 'true'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
 
-  test('homepage and help links stay on Banana Slides domains', async ({ page }) => {
+  test('homepage and help links stay on DreamPPT domains', async ({ page }) => {
     const thirdPartyHost = ['inferera', 'com'].join('.');
 
     const footerDocsLink = page.locator('footer a[href="https://docs.bananaslides.online"]');

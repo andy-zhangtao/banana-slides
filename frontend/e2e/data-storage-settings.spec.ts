@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
           hasDatabase: true,
           configurable: true,
         }),
-        chooseDataStorageDirectory: async () => 'D:\\Banana Slides Data',
+        chooseDataStorageDirectory: async () => 'D:\\DreamPPT Data',
         inspectDataStorageDirectory: async (path: string) => ({
           dataRoot: path,
           exists: true,
@@ -60,7 +60,7 @@ test('desktop settings requires explicit confirmation before using an empty cust
   const browse = page.getByRole('button', { name: /浏览|Browse/ });
   await expect(browse).toHaveCSS('white-space', 'nowrap');
   await browse.click();
-  await expect(storagePath).toHaveValue('D:\\Banana Slides Data');
+  await expect(storagePath).toHaveValue('D:\\DreamPPT Data');
   await page.getByRole('button', { name: /保存并重启|Save and restart/ }).click();
 
   const confirm = page.getByRole('button', { name: /确认并重启|Confirm and restart/ });
@@ -72,6 +72,6 @@ test('desktop settings requires explicit confirmation before using an empty cust
   await expect.poll(() => page.evaluate(() => (
     window as typeof window & { __dataStorageApplyCalls?: unknown[] }
   ).__dataStorageApplyCalls)).toEqual([
-    { path: 'D:\\Banana Slides Data', allowInitialize: true },
+    { path: 'D:\\DreamPPT Data', allowInitialize: true },
   ]);
 });

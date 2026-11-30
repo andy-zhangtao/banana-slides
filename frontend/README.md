@@ -1,6 +1,6 @@
-# 蕉幻 (Banana Slides) 前端
+# 梦幻 PPT (DreamPPT) 前端
 
-这是蕉幻 AI PPT 生成器的前端应用。
+这是梦幻 PPT AI PPT 生成器的前端应用。
 
 ## 技术栈
 

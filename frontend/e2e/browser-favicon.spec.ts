@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('browser tab uses the Banana Slides logo favicon', async ({ page }) => {
+test('browser tab uses the DreamPPT logo favicon', async ({ page }) => {
   await page.goto('/')
 
   const favicon = page.locator('link[rel="icon"][href="/favicon.png"]')

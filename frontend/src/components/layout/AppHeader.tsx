@@ -22,6 +22,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from 'react-i18next';
 import logoUrl from '@/assets/logo.png';
+import { BRAND, brandName, brandShort } from '@/config/brand';
 import { GithubRepoCard } from '@/components/shared';
 import { cn } from '@/lib/utils';
 
@@ -55,15 +56,15 @@ export function AppHeader({
         <Link to="/" className="flex items-center gap-2.5 no-underline">
           <img
             src={logoUrl}
-            alt="蕉幻"
+            alt={brandName(zh)}
             className="h-9 w-auto rounded-md object-contain md:h-10"
           />
           <div className="flex flex-col leading-none">
             <span className="font-heading text-lg font-semibold tracking-tight text-foreground md:text-xl">
-              {zh ? '蕉幻' : 'Banana'}
+              {brandShort(zh)}
             </span>
             <span className="hidden text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:block">
-              Banana Slides
+              {BRAND.en.name}
             </span>
           </div>
         </Link>

@@ -50,7 +50,7 @@ test.describe('UI-driven E2E test: From user interface to PPT export', () => {
     await page.goto('http://localhost:3011')
 
     // Verify page loaded
-    await expect(page).toHaveTitle(/蕉幻|Banana/i)
+    await expect(page).toHaveTitle(/梦幻 PPT|DreamPPT/i)
     console.log('✓ Homepage loaded successfully\n')
     
     // ====================================

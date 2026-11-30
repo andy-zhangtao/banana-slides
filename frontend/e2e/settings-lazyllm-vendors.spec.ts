@@ -1,6 +1,6 @@
 /**
  * E2E tests for the LazyLLM vendor list in the Settings page.
- * Verifies the providers intentionally exposed by Banana Slides are
+ * Verifies the providers intentionally exposed by DreamPPT are
  * selectable for text/image/caption model sources.
  */
 import { test, expect } from '@playwright/test'

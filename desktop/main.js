@@ -252,7 +252,7 @@ function createTray() {
     icon = icon.resize({ width: 16, height: 16 });
   }
   tray = new Tray(icon);
-  tray.setToolTip('Banana Slides');
+  tray.setToolTip('DreamPPT');
 
   const contextMenu = Menu.buildFromTemplate([
     { label: '显示主窗口', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
@@ -293,7 +293,7 @@ async function showDownloadedUpdateDialog(checkResult) {
     type: 'info',
     title: '更新已就绪',
     message: `新版本 v${checkResult.update.version} 已下载完成`,
-    detail: '重启 Banana Slides 即可完成更新。',
+    detail: '重启梦幻 PPT 即可完成更新。',
     buttons: ['重启并更新', '稍后重启'],
     defaultId: 0,
     cancelId: 1,
@@ -359,7 +359,7 @@ function createAppMenu() {
     ...(isMac ? [{
       label: app.name,
       submenu: [
-        { label: '关于 Banana Slides', role: 'about' },
+        { label: '关于梦幻 PPT', role: 'about' },
         { type: 'separator' },
         { label: '隐藏', role: 'hide' },
         { label: '隐藏其他', role: 'hideOthers' },
@@ -430,8 +430,8 @@ function createAppMenu() {
           click: () => {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
-              title: '关于 Banana Slides',
-              message: `Banana Slides v${app.getVersion()}`,
+              title: '关于梦幻 PPT',
+              message: `梦幻 PPT v${app.getVersion()}`,
               detail: 'AI-Native Presentation Generator',
             });
           },
@@ -594,7 +594,7 @@ async function selectRecoveryDataRoot(startupError) {
       const choice = await dialog.showMessageBox(parentWindow, {
         type: 'error',
         title: '无法访问数据存储位置',
-        message: 'Banana Slides 无法访问已配置的数据存储位置。',
+        message: '梦幻 PPT 无法访问已配置的数据存储位置。',
         detail: error.message,
         buttons: ['选择其他位置', '退出'],
         defaultId: 0,
@@ -619,7 +619,7 @@ async function selectRecoveryDataRoot(startupError) {
         const confirmation = await dialog.showMessageBox(parentWindow, {
           type: 'warning',
           title: '确认使用新的数据位置',
-          message: '所选目录中没有 Banana Slides 数据库。',
+          message: '所选目录中没有梦幻 PPT 数据库。',
           detail: '继续后将把此位置作为新的空数据目录使用。应用不会移动或删除原目录中的任何数据。',
           buttons: ['使用此位置', '重新选择'],
           defaultId: 1,

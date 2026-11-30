@@ -21,7 +21,7 @@ for (const appearance of [
     await page.emulateMedia({ colorScheme: appearance.colorScheme });
     await page.goto(splashUrl);
 
-    const logo = page.getByRole('img', { name: 'Banana Slides' });
+    const logo = page.getByRole('img', { name: 'DreamPPT' });
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute('src', 'resources/BananaSlides.icon/Assets/brand-logo.png');
     await expect.poll(() => logo.evaluate((element: HTMLImageElement) => ({
@@ -48,7 +48,7 @@ for (const appearance of [
       renderedHeight: 82,
     });
 
-    await expect(page.getByText('Banana Slides', { exact: true })).toBeVisible();
+    await expect(page.getByText('DreamPPT', { exact: true })).toBeVisible();
     await expect(page.getByText('AI-native presentation studio')).toBeVisible();
   });
 }

@@ -67,7 +67,7 @@ describe('DesktopTitleBar', () => {
     const { DesktopTitleBar } = await import('../components/shared/DesktopTitleBar');
     render(<DesktopTitleBar />, { wrapper: Wrapper });
     await act(() => vi.runAllTimers());
-    expect(screen.getByText('Banana Slides')).toBeInTheDocument();
+    expect(screen.getByText('DreamPPT')).toBeInTheDocument();
     expect(screen.getByTitle('Minimize')).toBeInTheDocument();
     expect(screen.getByTitle('Close')).toBeInTheDocument();
   });

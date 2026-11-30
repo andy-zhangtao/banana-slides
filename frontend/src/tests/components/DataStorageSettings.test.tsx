@@ -20,9 +20,9 @@ describe('DataStorageSettings', () => {
         hasDatabase: true,
         configurable: true,
       }),
-      chooseDataStorageDirectory: vi.fn().mockResolvedValue('D:\\Banana Slides Data'),
+      chooseDataStorageDirectory: vi.fn().mockResolvedValue('D:\\DreamPPT Data'),
       inspectDataStorageDirectory: vi.fn().mockResolvedValue({
-        dataRoot: 'D:\\Banana Slides Data',
+        dataRoot: 'D:\\DreamPPT Data',
         exists: true,
         writable: true,
         hasDatabase: true,
@@ -104,12 +104,12 @@ describe('DataStorageSettings', () => {
     await screen.findByDisplayValue('C:\\Users\\Test\\AppData\\Roaming\\banana-slides-desktop');
 
     await user.click(screen.getByRole('button', { name: /Browse|浏览/ }));
-    expect(screen.getByDisplayValue('D:\\Banana Slides Data')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('D:\\DreamPPT Data')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Save and restart|保存并重启/ }));
 
     await waitFor(() => {
-      expect(electronApi.inspectDataStorageDirectory).toHaveBeenCalledWith('D:\\Banana Slides Data');
-      expect(electronApi.applyDataStorageDirectory).toHaveBeenCalledWith('D:\\Banana Slides Data', false);
+      expect(electronApi.inspectDataStorageDirectory).toHaveBeenCalledWith('D:\\DreamPPT Data');
+      expect(electronApi.applyDataStorageDirectory).toHaveBeenCalledWith('D:\\DreamPPT Data', false);
     });
   });
 

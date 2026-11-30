@@ -132,7 +132,7 @@ test.describe('Settings: Volcengine AgentPlans provider', () => {
     await expect(promo.getByText('为什么选择火山 Agent Plan？')).toBeVisible();
     await expect(promo.getByText(/相比海外主流官方 API，价格更低、性价比更高，生成效果接近/)).toBeVisible();
     await expect(promo.getByText(/国内直连，无需特殊网络环境/)).toBeVisible();
-    await expect(promo.getByText(/不局限于 Banana Slides/)).toBeVisible();
+    await expect(promo.getByText(/不局限于 DreamPPT/)).toBeVisible();
     await expect(promo.getByText(/Agent Plan \/ Coding Plan 限时折扣/)).toBeVisible();
     await expect(promo.getByText(/免费 Tokens/)).toBeVisible();
     await expect(promo.getByText('订阅并获取火山 AgentPlans API Key')).toBeVisible();

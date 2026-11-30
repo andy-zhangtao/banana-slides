@@ -1,5 +1,5 @@
 appId: com.banana.slides
-productName: Banana Slides
+productName: DreamPPT
 electronDist: node_modules/electron/dist
 
 directories:
@@ -96,7 +96,7 @@ nsis:
     - zh_CN
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: "Banana Slides"
+  shortcutName: "DreamPPT"
   installerIcon: resources/icon.ico
   uninstallerIcon: resources/icon.ico
   installerSidebar: resources/installerSidebar.bmp

@@ -18,8 +18,8 @@ export const Footer: React.FC = () => {
           {/* Copyright */}
           <div className="flex items-center gap-1.5">
             <span>© {currentYear}</span>
-            <span className="font-medium bg-gradient-to-r from-banana-600 to-orange-500 bg-clip-text text-transparent">
-              蕉幻 Banana Slides
+            <span className="font-medium text-foreground">
+              {i18n.language?.startsWith('zh') ? '梦幻 PPT' : 'DreamPPT'}
             </span>
           </div>
 

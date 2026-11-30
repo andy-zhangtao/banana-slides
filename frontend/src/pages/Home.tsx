@@ -40,7 +40,7 @@ const homeI18n = {
       theme: { label: '主题模式', light: '浅色', dark: '深色', system: '跟随系统' }
     },
     home: {
-      title: '蕉幻',
+      title: '梦幻 PPT',
       subtitle: 'Vibe your slides like vibe coding',
       tagline: '基于 nano banana pro 的原生 AI PPT 生成器',
       features: {
@@ -127,7 +127,7 @@ const homeI18n = {
       theme: { label: 'Theme', light: 'Light', dark: 'Dark', system: 'System' }
     },
     home: {
-      title: 'Banana Slides',
+      title: 'DreamPPT',
       subtitle: 'Vibe your slides like vibe coding',
       tagline: 'AI-native PPT generator powered by nano banana pro',
       features: {
@@ -858,7 +858,7 @@ export const Home: React.FC = () => {
           </Badge>
 
           <h1 className="font-heading text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
-            {i18n.language?.startsWith('zh') ? t('home.title') : 'Banana Slides'}
+            {t('home.title')}
           </h1>
           <p className="mx-auto max-w-xl text-base text-muted-foreground md:text-lg">
             {t('home.subtitle')}

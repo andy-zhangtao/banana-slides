@@ -43,9 +43,9 @@ export const AuthPage: React.FC = () => {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-banana-500/10 to-transparent" />
       <Card className="relative w-full max-w-md">
         <CardHeader className="items-center text-center">
-          <img src={logoUrl} alt="蕉幻" className="mb-2 h-12 w-auto rounded-lg object-contain" />
+          <img src={logoUrl} alt="梦幻 PPT" className="mb-2 h-12 w-auto rounded-lg object-contain" />
           <CardTitle className="font-heading text-2xl">
-            {mode === 'login' ? '登录蕉幻' : '注册蕉幻'}
+            {mode === 'login' ? '登录梦幻 PPT' : '注册梦幻 PPT'}
           </CardTitle>
           <CardDescription>
             账号用于订单、额度与风格模板。本地开源能力可不登录继续使用。
