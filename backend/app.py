@@ -297,11 +297,15 @@ def create_app():
 def _load_settings_to_config(app):
     """Load settings from database and apply to app.config on startup"""
     from models import Settings
+    from services.ai_config_lock import is_ai_config_locked
     try:
         settings = Settings.get_settings()
-        
+        ai_locked = is_ai_config_locked()
+        if ai_locked:
+            logging.info("LOCK_AI_CONFIG=true — skipping DB overrides for AI provider/models/keys")
+
         # Load AI provider format (always sync, has default value)
-        if settings.ai_provider_format:
+        if not ai_locked and settings.ai_provider_format:
             app.config['AI_PROVIDER_FORMAT'] = settings.ai_provider_format
             logging.info(f"Loaded AI_PROVIDER_FORMAT from settings: {settings.ai_provider_format}")
         
@@ -311,28 +315,29 @@ def _load_settings_to_config(app):
         # 与保存时 _sync_settings_to_config 保持一致: 只把 DB 中的统一 key/base 同步到
         # 当前 provider, 避免污染其他 provider 的 per-model 配置（如 volcengine 设置
         # 下 per-model openai 调用不得命中 plan/v3 端点）
-        active_format = (settings.ai_provider_format or Config.AI_PROVIDER_FORMAT or '').lower()
-        active_api_keys = {
-            'gemini': ('GOOGLE_API_KEY', 'GOOGLE_API_BASE'),
-            'openai': ('OPENAI_API_KEY', 'OPENAI_API_BASE'),
-            'volcengine': ('VOLCENGINE_API_KEY', 'VOLCENGINE_API_BASE'),
-        }.get(active_format)
+        if not ai_locked:
+            active_format = (settings.ai_provider_format or Config.AI_PROVIDER_FORMAT or '').lower()
+            active_api_keys = {
+                'gemini': ('GOOGLE_API_KEY', 'GOOGLE_API_BASE'),
+                'openai': ('OPENAI_API_KEY', 'OPENAI_API_BASE'),
+                'volcengine': ('VOLCENGINE_API_KEY', 'VOLCENGINE_API_BASE'),
+            }.get(active_format)
 
-        if settings.api_base_url is not None:
-            if active_api_keys:
-                app.config[active_api_keys[1]] = settings.api_base_url
-            if settings.api_base_url:
-                logging.info(f"Loaded API_BASE from settings: {settings.api_base_url}")
-            else:
-                logging.info("API_BASE is empty in settings, using env var or default")
+            if settings.api_base_url is not None:
+                if active_api_keys:
+                    app.config[active_api_keys[1]] = settings.api_base_url
+                if settings.api_base_url:
+                    logging.info(f"Loaded API_BASE from settings: {settings.api_base_url}")
+                else:
+                    logging.info("API_BASE is empty in settings, using env var or default")
 
-        if settings.api_key is not None:
-            if active_api_keys:
-                app.config[active_api_keys[0]] = settings.api_key
-            if settings.api_key:
-                logging.info("Loaded API key from settings")
-            else:
-                logging.info("API key is empty in settings, using env var or default")
+            if settings.api_key is not None:
+                if active_api_keys:
+                    app.config[active_api_keys[0]] = settings.api_key
+                if settings.api_key:
+                    logging.info("Loaded API key from settings")
+                else:
+                    logging.info("API key is empty in settings, using env var or default")
 
         # Load image generation settings (fall back to .env/Config when NULL)
         resolution = settings.image_resolution or Config.DEFAULT_RESOLUTION
@@ -353,19 +358,20 @@ def _load_settings_to_config(app):
         logging.info(f"Loaded worker settings: desc={desc_workers}, img={img_workers}")
 
         # Load model settings (FIX for Issue #136: these were missing before)
-        if settings.text_model:
-            app.config['TEXT_MODEL'] = settings.text_model
-            logging.info(f"Loaded TEXT_MODEL from settings: {settings.text_model}")
-        
-        if settings.image_model:
-            app.config['IMAGE_MODEL'] = settings.image_model
-            logging.info(f"Loaded IMAGE_MODEL from settings: {settings.image_model}")
+        if not ai_locked:
+            if settings.text_model:
+                app.config['TEXT_MODEL'] = settings.text_model
+                logging.info(f"Loaded TEXT_MODEL from settings: {settings.text_model}")
+            
+            if settings.image_model:
+                app.config['IMAGE_MODEL'] = settings.image_model
+                logging.info(f"Loaded IMAGE_MODEL from settings: {settings.image_model}")
 
-        # Load OpenAI image API protocol (与保存时 settings_controller 的同步保持一致,
-        # 否则重启后回落 'auto', gpt-image-2-high 等带后缀模型会误走 chat 路径)
-        if settings.openai_image_api_protocol:
-            app.config['OPENAI_IMAGE_API_PROTOCOL'] = settings.openai_image_api_protocol
-            logging.info(f"Loaded OPENAI_IMAGE_API_PROTOCOL from settings: {settings.openai_image_api_protocol}")
+            # Load OpenAI image API protocol (与保存时 settings_controller 的同步保持一致,
+            # 否则重启后回落 'auto', gpt-image-2-high 等带后缀模型会误走 chat 路径)
+            if settings.openai_image_api_protocol:
+                app.config['OPENAI_IMAGE_API_PROTOCOL'] = settings.openai_image_api_protocol
+                logging.info(f"Loaded OPENAI_IMAGE_API_PROTOCOL from settings: {settings.openai_image_api_protocol}")
         
         # Load MinerU settings
         if settings.mineru_api_base:
@@ -377,7 +383,7 @@ def _load_settings_to_config(app):
             logging.info("Loaded MINERU_TOKEN from settings")
         
         # Load image caption model
-        if settings.image_caption_model:
+        if not ai_locked and settings.image_caption_model:
             app.config['IMAGE_CAPTION_MODEL'] = settings.image_caption_model
             logging.info(f"Loaded IMAGE_CAPTION_MODEL from settings: {settings.image_caption_model}")
         
@@ -401,45 +407,46 @@ def _load_settings_to_config(app):
             app.config['BAIDU_API_KEY'] = settings.baidu_api_key
             logging.info("Loaded BAIDU_API_KEY from settings")
 
-        # Load LazyLLM source settings
-        if settings.text_model_source:
-            app.config['TEXT_MODEL_SOURCE'] = settings.text_model_source
-            logging.info(f"Loaded TEXT_MODEL_SOURCE from settings: {settings.text_model_source}")
-        if settings.image_model_source:
-            app.config['IMAGE_MODEL_SOURCE'] = settings.image_model_source
-            logging.info(f"Loaded IMAGE_MODEL_SOURCE from settings: {settings.image_model_source}")
-        if settings.image_caption_model_source:
-            app.config['IMAGE_CAPTION_MODEL_SOURCE'] = settings.image_caption_model_source
-            logging.info(f"Loaded IMAGE_CAPTION_MODEL_SOURCE from settings: {settings.image_caption_model_source}")
+        if not ai_locked:
+            # Load LazyLLM source settings
+            if settings.text_model_source:
+                app.config['TEXT_MODEL_SOURCE'] = settings.text_model_source
+                logging.info(f"Loaded TEXT_MODEL_SOURCE from settings: {settings.text_model_source}")
+            if settings.image_model_source:
+                app.config['IMAGE_MODEL_SOURCE'] = settings.image_model_source
+                logging.info(f"Loaded IMAGE_MODEL_SOURCE from settings: {settings.image_model_source}")
+            if settings.image_caption_model_source:
+                app.config['IMAGE_CAPTION_MODEL_SOURCE'] = settings.image_caption_model_source
+                logging.info(f"Loaded IMAGE_CAPTION_MODEL_SOURCE from settings: {settings.image_caption_model_source}")
 
-        # Load per-model API credentials (for gemini/openai per-model overrides)
-        for model_type in ('text', 'image', 'image_caption'):
-            prefix = model_type.upper()
-            for suffix, setting_suffix in [('_API_KEY', '_api_key'), ('_API_BASE', '_api_base_url')]:
-                config_key = f'{prefix}{suffix}'
-                val = getattr(settings, f'{model_type}{setting_suffix}', None)
-                if val:
-                    app.config[config_key] = val
-                    if suffix == '_API_BASE':
-                        logging.info(f"Loaded {config_key} from settings: {val}")
-                    else:
-                        logging.info(f"Loaded {config_key} from settings")
+            # Load per-model API credentials (for gemini/openai per-model overrides)
+            for model_type in ('text', 'image', 'image_caption'):
+                prefix = model_type.upper()
+                for suffix, setting_suffix in [('_API_KEY', '_api_key'), ('_API_BASE', '_api_base_url')]:
+                    config_key = f'{prefix}{suffix}'
+                    val = getattr(settings, f'{model_type}{setting_suffix}', None)
+                    if val:
+                        app.config[config_key] = val
+                        if suffix == '_API_BASE':
+                            logging.info(f"Loaded {config_key} from settings: {val}")
+                        else:
+                            logging.info(f"Loaded {config_key} from settings")
 
-        # Sync LazyLLM vendor API keys to environment variables
-        # Only allow known vendor names to prevent environment variable injection
-        from services.ai_providers.lazyllm_env import ALLOWED_LAZYLLM_VENDORS
-        if settings.lazyllm_api_keys:
-            import json
-            try:
-                keys = json.loads(settings.lazyllm_api_keys)
-                for vendor, key in keys.items():
-                    if key and vendor.lower() in ALLOWED_LAZYLLM_VENDORS:
-                        os.environ[f"{vendor.upper()}_API_KEY"] = key
-                    elif key:
-                        logging.warning(f"Ignoring unknown lazyllm vendor: {vendor}")
-                logging.info(f"Loaded LazyLLM API keys for vendors: {[v for v, k in keys.items() if k and v.lower() in ALLOWED_LAZYLLM_VENDORS]}")
-            except (json.JSONDecodeError, TypeError):
-                logging.warning("Failed to parse lazyllm_api_keys from settings")
+            # Sync LazyLLM vendor API keys to environment variables
+            # Only allow known vendor names to prevent environment variable injection
+            from services.ai_providers.lazyllm_env import ALLOWED_LAZYLLM_VENDORS
+            if settings.lazyllm_api_keys:
+                import json
+                try:
+                    keys = json.loads(settings.lazyllm_api_keys)
+                    for vendor, key in keys.items():
+                        if key and vendor.lower() in ALLOWED_LAZYLLM_VENDORS:
+                            os.environ[f"{vendor.upper()}_API_KEY"] = key
+                        elif key:
+                            logging.warning(f"Ignoring unknown lazyllm vendor: {vendor}")
+                    logging.info(f"Loaded LazyLLM API keys for vendors: {[v for v, k in keys.items() if k and v.lower() in ALLOWED_LAZYLLM_VENDORS]}")
+                except (json.JSONDecodeError, TypeError):
+                    logging.warning("Failed to parse lazyllm_api_keys from settings")
 
     except Exception as e:
         if isinstance(e, SQLAlchemyError) and "no such table: settings" in str(e):

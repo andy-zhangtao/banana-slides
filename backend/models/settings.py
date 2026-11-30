@@ -160,8 +160,34 @@ class Settings(db.Model):
             if self.image_caption_api_base_url is not None
             else image_caption_api_defaults['api_base_url']
         )
+        from services.ai_config_lock import is_ai_config_locked
+
+        ai_locked = is_ai_config_locked()
+        if ai_locked:
+            # Surface env/Config values only — never expose stale DB overrides.
+            from config import Config as _Cfg
+            effective_provider = _Cfg.AI_PROVIDER_FORMAT
+            provider_defaults = Settings._get_api_defaults_for_provider(effective_provider)
+            api_base_url = provider_defaults['api_base_url']
+            api_key = provider_defaults['api_key']
+            text_model_source = getattr(_Cfg, 'TEXT_MODEL_SOURCE', None) or None
+            image_model_source = getattr(_Cfg, 'IMAGE_MODEL_SOURCE', None) or None
+            image_caption_model_source = getattr(_Cfg, 'IMAGE_CAPTION_MODEL_SOURCE', None) or None
+            text_api_defaults = Settings._get_api_defaults_for_provider(text_model_source or effective_provider, 'TEXT')
+            image_api_defaults = Settings._get_api_defaults_for_provider(image_model_source or effective_provider, 'IMAGE')
+            image_caption_api_defaults = Settings._get_api_defaults_for_provider(
+                image_caption_model_source or effective_provider, 'IMAGE_CAPTION'
+            )
+            text_api_key = text_api_defaults['api_key']
+            image_api_key = image_api_defaults['api_key']
+            image_caption_api_key = image_caption_api_defaults['api_key']
+            text_api_base_url = text_api_defaults['api_base_url']
+            image_api_base_url = image_api_defaults['api_base_url']
+            image_caption_api_base_url = image_caption_api_defaults['api_base_url']
+
         return {
             'id': self.id,
+            'ai_config_locked': ai_locked,
             'ai_provider_format': effective_provider,
             'api_base_url': api_base_url,
             'api_key_length': len(api_key) if api_key else 0,
@@ -170,11 +196,11 @@ class Settings(db.Model):
             'image_quality': self._val('image_quality', d) or 'auto',
             'max_description_workers': self._val('max_description_workers', d),
             'max_image_workers': self._val('max_image_workers', d),
-            'text_model': self._val('text_model', d),
-            'image_model': self._val('image_model', d),
+            'text_model': (d.get('text_model') if ai_locked else self._val('text_model', d)),
+            'image_model': (d.get('image_model') if ai_locked else self._val('image_model', d)),
             'mineru_api_base': self._val('mineru_api_base', d),
             'mineru_token_length': len(mineru_token) if mineru_token else 0,
-            'image_caption_model': self._val('image_caption_model', d),
+            'image_caption_model': (d.get('image_caption_model') if ai_locked else self._val('image_caption_model', d)),
             'output_language': self._val('output_language', d),
             'description_generation_mode': self._val('description_generation_mode', d) or 'streaming',
             'description_extra_fields': self.get_description_extra_fields(),

@@ -637,6 +637,7 @@ export const Settings: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState(initialFormData);
+  const aiConfigLocked = Boolean(settings?.ai_config_locked);
   const [serviceTestStates, setServiceTestStates] = useState<Record<string, ServiceTestState>>({});
   const [oauthConnecting, setOauthConnecting] = useState(false);
   const [oauthDialogOpen, setOauthDialogOpen] = useState(false);
@@ -1022,25 +1023,40 @@ export const Settings: React.FC = () => {
       } = formData;
       const payload: Parameters<typeof api.updateSettings>[0] = {
         ...otherData,
-        ai_provider_format: otherData.ai_provider_format,
       };
 
-      // Only send sensitive fields if user entered a new value
-      if (api_key) payload.api_key = api_key;
+      if (!aiConfigLocked) {
+        payload.ai_provider_format = otherData.ai_provider_format;
+        // Only send sensitive fields if user entered a new value
+        if (api_key) payload.api_key = api_key;
+        if (text_api_key) payload.text_api_key = text_api_key;
+        if (image_api_key) payload.image_api_key = image_api_key;
+        if (image_caption_api_key) payload.image_caption_api_key = image_caption_api_key;
+        const nonEmptyKeys = Object.fromEntries(
+          Object.entries(lazyllm_api_keys).filter(([, v]) => v)
+        );
+        if (Object.keys(nonEmptyKeys).length > 0) {
+          payload.lazyllm_api_keys = nonEmptyKeys;
+        }
+      } else {
+        // Env-locked: never push provider / model / key fields
+        delete (payload as any).ai_provider_format;
+        delete (payload as any).api_base_url;
+        delete (payload as any).text_model;
+        delete (payload as any).image_model;
+        delete (payload as any).image_caption_model;
+        delete (payload as any).text_model_source;
+        delete (payload as any).image_model_source;
+        delete (payload as any).image_caption_model_source;
+        delete (payload as any).text_api_base_url;
+        delete (payload as any).image_api_base_url;
+        delete (payload as any).image_caption_api_base_url;
+        delete (payload as any).openai_image_api_protocol;
+      }
+
       if (mineru_token) payload.mineru_token = mineru_token;
       if (baidu_api_key) payload.baidu_api_key = baidu_api_key;
       if (elevenlabs_api_key) payload.elevenlabs_api_key = elevenlabs_api_key;
-      if (text_api_key) payload.text_api_key = text_api_key;
-      if (image_api_key) payload.image_api_key = image_api_key;
-      if (image_caption_api_key) payload.image_caption_api_key = image_caption_api_key;
-
-      // Send lazyllm API keys (only non-empty values)
-      const nonEmptyKeys = Object.fromEntries(
-        Object.entries(lazyllm_api_keys).filter(([, v]) => v)
-      );
-      if (Object.keys(nonEmptyKeys).length > 0) {
-        payload.lazyllm_api_keys = nonEmptyKeys;
-      }
 
       const response = await api.updateSettings(payload);
       if (response.data) {
@@ -1672,7 +1688,26 @@ export const Settings: React.FC = () => {
         {oauthPanel}
       </Modal>
       <div className="space-y-8">
+        {aiConfigLocked ? (
+          <div
+            data-testid="ai-config-locked-banner"
+            className="rounded-lg border border-border/70 bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+          >
+            {isZh
+              ? '模型与 API 已由服务端环境变量固定，前端不可修改。'
+              : 'Models and API credentials are fixed by server environment variables and cannot be changed here.'}
+            {settings?.text_model || settings?.image_model ? (
+              <p className="mt-1 font-mono text-xs text-foreground/80">
+                {[settings?.ai_provider_format, settings?.text_model, settings?.image_model]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {/* 默认 API 配置区块 */}
+        {!aiConfigLocked ? (
         <div data-testid="global-api-config-section">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-1 flex items-center">
             <Key size={20} />
@@ -1761,8 +1796,10 @@ export const Settings: React.FC = () => {
             applyVolcengineRecommendedModels={applyVolcengineRecommendedModels}
           />
         </div>
+        ) : null}
 
         {/* 模型配置区块 */}
+        {!aiConfigLocked ? (
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground-primary mb-4 flex items-center">
             <FileText size={20} />
@@ -1772,6 +1809,7 @@ export const Settings: React.FC = () => {
             {modelConfigItems.map(renderModelConfigGroup)}
           </div>
         </div>
+        ) : null}
 
         {/* 其余配置区块（配置驱动，排除性能配置和推理模式） */}
         <div className="space-y-8">

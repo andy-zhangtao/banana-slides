@@ -20,6 +20,7 @@ from services.file_parser_service import FileParserService
 from services.ai_providers.ocr.baidu_accurate_ocr_provider import create_baidu_accurate_ocr_provider
 from services.ai_providers.image.baidu_inpainting_provider import create_baidu_inpainting_provider
 from services.ai_providers import LAZYLLM_VENDORS
+from services.ai_config_lock import is_ai_config_locked, strip_locked_ai_fields
 from services.task_manager import task_manager
 from services.update_check_service import check_for_update
 
@@ -246,6 +247,9 @@ def update_settings():
         data = request.get_json()
         if not data:
             return bad_request("Request body is required")
+
+        # Env-locked AI config: ignore provider/model/key fields from the client.
+        data = strip_locked_ai_fields(data)
 
         settings = Settings.get_settings()
 
@@ -701,49 +705,53 @@ def _sync_settings_to_config(settings: Settings):
     """Sync settings to Flask app config and clear AI service cache if needed"""
     # Track if AI-related settings changed
     ai_config_changed = False
-    
-    # Sync AI provider format (always sync, fall back to .env default when NULL)
-    new_format = settings.ai_provider_format or Config.AI_PROVIDER_FORMAT
-    old_format = current_app.config.get("AI_PROVIDER_FORMAT")
-    if old_format != new_format:
-        ai_config_changed = True
-        logger.info(f"AI provider format changed: {old_format} -> {new_format}")
-    current_app.config["AI_PROVIDER_FORMAT"] = new_format
-    
-    env_api_defaults = _provider_api_env_defaults()
-    provider_keys = _provider_api_config_keys(new_format)
+    ai_locked = is_ai_config_locked()
 
-    target_api_config = dict(env_api_defaults)
-    if provider_keys:
-        key_config, base_config = provider_keys
-        if settings.api_key is not None:
-            target_api_config[key_config] = settings.api_key
-        if settings.api_base_url is not None:
-            target_api_config[base_config] = settings.api_base_url
-
-    for config_key, target_value in target_api_config.items():
-        if current_app.config.get(config_key) != target_value:
+    if ai_locked:
+        logger.debug("LOCK_AI_CONFIG=true — skipping AI provider/model sync from DB")
+    else:
+        # Sync AI provider format (always sync, fall back to .env default when NULL)
+        new_format = settings.ai_provider_format or Config.AI_PROVIDER_FORMAT
+        old_format = current_app.config.get("AI_PROVIDER_FORMAT")
+        if old_format != new_format:
             ai_config_changed = True
-            if config_key.endswith("_API_KEY"):
-                logger.info(f"{config_key} updated")
-            else:
-                logger.info(f"{config_key} changed: {current_app.config.get(config_key)} -> {target_value}")
-        current_app.config[config_key] = target_value
-    
-    # Check model changes
-    new_text_model = settings.text_model or Config.TEXT_MODEL
-    old_model = current_app.config.get("TEXT_MODEL")
-    if old_model != new_text_model:
-        ai_config_changed = True
-        logger.info(f"Text model changed: {old_model} -> {new_text_model}")
-    current_app.config["TEXT_MODEL"] = new_text_model
+            logger.info(f"AI provider format changed: {old_format} -> {new_format}")
+        current_app.config["AI_PROVIDER_FORMAT"] = new_format
 
-    new_image_model = settings.image_model or Config.IMAGE_MODEL
-    old_model = current_app.config.get("IMAGE_MODEL")
-    if old_model != new_image_model:
-        ai_config_changed = True
-        logger.info(f"Image model changed: {old_model} -> {new_image_model}")
-    current_app.config["IMAGE_MODEL"] = new_image_model
+        env_api_defaults = _provider_api_env_defaults()
+        provider_keys = _provider_api_config_keys(new_format)
+
+        target_api_config = dict(env_api_defaults)
+        if provider_keys:
+            key_config, base_config = provider_keys
+            if settings.api_key is not None:
+                target_api_config[key_config] = settings.api_key
+            if settings.api_base_url is not None:
+                target_api_config[base_config] = settings.api_base_url
+
+        for config_key, target_value in target_api_config.items():
+            if current_app.config.get(config_key) != target_value:
+                ai_config_changed = True
+                if config_key.endswith("_API_KEY"):
+                    logger.info(f"{config_key} updated")
+                else:
+                    logger.info(f"{config_key} changed: {current_app.config.get(config_key)} -> {target_value}")
+            current_app.config[config_key] = target_value
+
+        # Check model changes
+        new_text_model = settings.text_model or Config.TEXT_MODEL
+        old_model = current_app.config.get("TEXT_MODEL")
+        if old_model != new_text_model:
+            ai_config_changed = True
+            logger.info(f"Text model changed: {old_model} -> {new_text_model}")
+        current_app.config["TEXT_MODEL"] = new_text_model
+
+        new_image_model = settings.image_model or Config.IMAGE_MODEL
+        old_model = current_app.config.get("IMAGE_MODEL")
+        if old_model != new_image_model:
+            ai_config_changed = True
+            logger.info(f"Image model changed: {old_model} -> {new_image_model}")
+        current_app.config["IMAGE_MODEL"] = new_image_model
 
     # Sync image generation settings (fall back to Config when NULL)
     current_app.config["DEFAULT_RESOLUTION"] = settings.image_resolution or Config.DEFAULT_RESOLUTION
@@ -769,7 +777,8 @@ def _sync_settings_to_config(settings: Settings):
     # Sync MinerU settings (fall back to Config defaults when NULL)
     current_app.config["MINERU_API_BASE"] = settings.mineru_api_base or Config.MINERU_API_BASE
     current_app.config["MINERU_TOKEN"] = settings.mineru_token if settings.mineru_token is not None else Config.MINERU_TOKEN
-    current_app.config["IMAGE_CAPTION_MODEL"] = settings.image_caption_model or Config.IMAGE_CAPTION_MODEL
+    if not ai_locked:
+        current_app.config["IMAGE_CAPTION_MODEL"] = settings.image_caption_model or Config.IMAGE_CAPTION_MODEL
     current_app.config["OUTPUT_LANGUAGE"] = settings.output_language or Config.OUTPUT_LANGUAGE
     
     # Sync reasoning mode settings (separate for text and image)
@@ -796,61 +805,63 @@ def _sync_settings_to_config(settings: Settings):
     # Sync Baidu OCR settings (fall back to Config default when NULL)
     current_app.config["BAIDU_API_KEY"] = settings.baidu_api_key or Config.BAIDU_API_KEY
 
-    # Sync per-model provider source settings
-    for model_type, source_attr in [('TEXT', 'text_model_source'), ('IMAGE', 'image_model_source'), ('IMAGE_CAPTION', 'image_caption_model_source')]:
-        source_val = getattr(settings, source_attr, None)
-        config_key = f'{model_type}_MODEL_SOURCE'
-        if source_val:
-            old_source = current_app.config.get(config_key)
-            if old_source != source_val:
-                ai_config_changed = True
-            current_app.config[config_key] = source_val
-        else:
-            if config_key in current_app.config:
-                ai_config_changed = True
-            current_app.config.pop(config_key, None)
-
-    # Sync per-model API credentials (for gemini/openai per-model overrides)
-    for model_type in ('text', 'image', 'image_caption'):
-        prefix = model_type.upper()
-        for suffix, setting_suffix in [('_API_KEY', '_api_key'), ('_API_BASE', '_api_base_url')]:
-            config_key = f'{prefix}{suffix}'
-            val = getattr(settings, f'{model_type}{setting_suffix}', None)
-            if val:
-                if current_app.config.get(config_key) != val:
+    if not ai_locked:
+        # Sync per-model provider source settings
+        for model_type, source_attr in [('TEXT', 'text_model_source'), ('IMAGE', 'image_model_source'), ('IMAGE_CAPTION', 'image_caption_model_source')]:
+            source_val = getattr(settings, source_attr, None)
+            config_key = f'{model_type}_MODEL_SOURCE'
+            if source_val:
+                old_source = current_app.config.get(config_key)
+                if old_source != source_val:
                     ai_config_changed = True
-                current_app.config[config_key] = val
+                current_app.config[config_key] = source_val
             else:
                 if config_key in current_app.config:
                     ai_config_changed = True
                 current_app.config.pop(config_key, None)
 
-    # Sync OpenAI image API protocol
-    config_key = 'OPENAI_IMAGE_API_PROTOCOL'
-    val = settings.openai_image_api_protocol
-    if val:
-        if current_app.config.get(config_key) != val:
-            ai_config_changed = True
-        current_app.config[config_key] = val
-    else:
-        if config_key in current_app.config:
-            ai_config_changed = True
-        current_app.config.pop(config_key, None)
-
-    # Sync LazyLLM vendor API keys to environment variables
-    # (lazyllm_env.py reads from os.environ via {SOURCE}_API_KEY)
-    if settings.lazyllm_api_keys:
-        try:
-            keys = json.loads(settings.lazyllm_api_keys)
-            for vendor, key in keys.items():
-                if key:
-                    env_key = f"{vendor.upper()}_API_KEY"
-                    if os.environ.get(env_key) != key:
+        # Sync per-model API credentials (for gemini/openai per-model overrides)
+        for model_type in ('text', 'image', 'image_caption'):
+            prefix = model_type.upper()
+            for suffix, setting_suffix in [('_API_KEY', '_api_key'), ('_API_BASE', '_api_base_url')]:
+                config_key = f'{prefix}{suffix}'
+                val = getattr(settings, f'{model_type}{setting_suffix}', None)
+                if val:
+                    if current_app.config.get(config_key) != val:
                         ai_config_changed = True
-                    os.environ[env_key] = key
-        except (json.JSONDecodeError, TypeError):
-            pass
-    
+                    current_app.config[config_key] = val
+                else:
+                    if config_key in current_app.config:
+                        ai_config_changed = True
+                    current_app.config.pop(config_key, None)
+
+        # Sync OpenAI image API protocol
+        config_key = 'OPENAI_IMAGE_API_PROTOCOL'
+        val = settings.openai_image_api_protocol
+        if val:
+            if current_app.config.get(config_key) != val:
+                ai_config_changed = True
+            current_app.config[config_key] = val
+        else:
+            if config_key in current_app.config:
+                ai_config_changed = True
+            current_app.config.pop(config_key, None)
+
+        # Sync LazyLLM vendor API keys to environment variables
+        # (lazyllm_env.py reads from os.environ via {SOURCE}_API_KEY)
+        if settings.lazyllm_api_keys:
+            try:
+                keys = json.loads(settings.lazyllm_api_keys)
+                for vendor, key in keys.items():
+                    if key:
+                        env_key = f"{vendor.upper()}_API_KEY"
+                        if os.environ.get(env_key) != key:
+                            ai_config_changed = True
+                        os.environ[env_key] = key
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+
     # Clear AI service cache if AI-related configuration changed
     if ai_config_changed:
         try:

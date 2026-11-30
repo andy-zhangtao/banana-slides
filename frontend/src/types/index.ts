@@ -213,6 +213,8 @@ export interface ApiResponse<T = any> {
 // 设置
 export interface Settings {
   id: number;
+  /** When true, provider/models/keys are fixed by backend env — UI must not edit them. */
+  ai_config_locked?: boolean;
   ai_provider_format: string;
   api_base_url?: string;
   api_key_length: number;

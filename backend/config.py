@@ -65,6 +65,11 @@ class Config:
     # Provider format: gemini | openai | volcengine | vertex | lazyllm
     AI_PROVIDER_FORMAT = os.getenv('AI_PROVIDER_FORMAT', 'gemini')
 
+    # When true, AI provider / models / keys come only from env.
+    # DB overrides and PUT /api/settings for those fields are ignored.
+    # DreamPPT default: locked (no frontend model settings).
+    LOCK_AI_CONFIG = os.getenv('LOCK_AI_CONFIG', 'true').lower() in ('1', 'true', 'yes')
+
     # Google Cloud Vertex AI (requires AI_PROVIDER_FORMAT=vertex)
     VERTEX_PROJECT_ID = os.getenv('VERTEX_PROJECT_ID', '')
     VERTEX_LOCATION = os.getenv('VERTEX_LOCATION', 'us-central1')
