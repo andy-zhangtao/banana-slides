@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, Save, ArrowRight, Plus, FileText, Sparkle, Download, Upload, PanelLeftClose, PanelLeftOpen, ChevronDown, Settings2 } from 'lucide-react';
-import logoUrl from '@/assets/logo.png';
+import { Save, ArrowRight, Plus, FileText, Sparkle, Download, Upload, PanelLeftClose, PanelLeftOpen, ChevronDown, Settings2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useT } from '@/hooks/useT';
 import PresetCapsules from '@/components/shared/PresetCapsules';
+import { EditorChrome } from '@/components/layout/EditorChrome';
+import { Button as UiButton } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 // 组件内翻译
 const outlineI18n = {
@@ -161,6 +164,7 @@ const SortableCard: React.FC<{
 export const OutlineEditor: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { i18n } = useTranslation();
   const t = useT(outlineI18n);
   const { projectId } = useParams<{ projectId: string }>();
   const fromHistory = (location.state as any)?.from === 'history';
@@ -517,133 +521,95 @@ export const OutlineEditor: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-background-primary flex flex-col">
-      {/* 顶栏 */}
-      <header className="bg-white dark:bg-background-secondary shadow-sm dark:shadow-background-primary/30 border-b border-gray-200 dark:border-border-primary px-3 md:px-6 py-2 md:py-3 flex-shrink-0">
-        <div className="flex items-center justify-between gap-2 md:gap-4">
-          {/* 左侧：Logo 和标题 */}
-          <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ArrowLeft size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() => {
-                if (fromHistory) {
-                  navigate('/history');
-                } else {
-                  navigate('/');
-                }
-              }}
-              className="flex-shrink-0"
-            >
-              <span className="hidden sm:inline">{t('common.back')}</span>
-            </Button>
-            <div className="flex items-center gap-1.5 md:gap-2">
-              <img src={logoUrl} alt="" className="w-6 h-6 md:w-8 md:h-8 object-contain flex-shrink-0" />
-              <span className="text-base md:text-xl font-bold">{t('home.title')}</span>
-            </div>
-            <span className="text-gray-400 hidden lg:inline">|</span>
-            <span className="text-sm md:text-lg font-semibold hidden lg:inline">{t('outline.title')}</span>
-          </div>
-
-          {/* 中间：AI 修改输入框 */}
-          <div className="flex-1 max-w-xl mx-auto hidden md:block md:-translate-x-2 pr-10">
-            <AiRefineInput
-              title=""
-              placeholder={t('outline.aiPlaceholder')}
-              onSubmit={handleAiRefineOutline}
-              disabled={false}
-              className="!p-0 !bg-transparent !border-0"
-              onStatusChange={setIsAiRefining}
-            />
-          </div>
-
-          {/* 右侧：操作按钮 */}
-          <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<ArrowRight size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={async () => {
-                if (isInputDirty && projectId && currentProject && !isBlankProject) {
-                  const field = currentProject.creation_type === 'outline'
-                    ? 'outline_text'
-                    : currentProject.creation_type === 'descriptions'
-                      ? 'description_text'
-                      : 'idea_prompt';
-                  try {
-                    await updateProject(projectId, { [field]: inputText } as any);
-                  } catch (e) {
-                    console.error('自动保存失败:', e);
-                  }
-                }
-                navigate(`/project/${projectId}/detail`);
-              }}
-              className="text-xs md:text-sm"
-            >
-              <span className="hidden sm:inline">{t('common.next')}</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* 移动端：AI 输入框 */}
-        <div className="mt-2 md:hidden">
-            <AiRefineInput
-            title=""
-            placeholder={t('outline.aiPlaceholderShort')}
-            onSubmit={handleAiRefineOutline}
-            disabled={false}
-            className="!p-0 !bg-transparent !border-0"
-            onStatusChange={setIsAiRefining}
-          />
-        </div>
-      </header>
-
-      {/* 操作栏 - 与 DetailEditor 风格一致 */}
-      <div className="bg-white dark:bg-background-secondary border-b border-gray-200 dark:border-border-primary px-3 md:px-6 py-3 md:py-4 flex-shrink-0">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-3 flex-1">
+    <EditorChrome
+      brandTitle={t('home.title')}
+      pageTitle={t('outline.title')}
+      step="outline"
+      localeZh={!!i18n.language?.startsWith('zh')}
+      onBack={() => {
+        if (fromHistory) navigate('/history');
+        else navigate('/');
+      }}
+      backLabel={t('common.back')}
+      center={
+        <AiRefineInput
+          title=""
+          placeholder={t('outline.aiPlaceholder')}
+          onSubmit={handleAiRefineOutline}
+          disabled={false}
+          className="!p-0 !bg-transparent !border-0"
+          onStatusChange={setIsAiRefining}
+        />
+      }
+      mobileCenter={
+        <AiRefineInput
+          title=""
+          placeholder={t('outline.aiPlaceholderShort')}
+          onSubmit={handleAiRefineOutline}
+          disabled={false}
+          className="!p-0 !bg-transparent !border-0"
+          onStatusChange={setIsAiRefining}
+        />
+      }
+      actions={
+        <UiButton
+          size="sm"
+          onClick={async () => {
+            if (isInputDirty && projectId && currentProject && !isBlankProject) {
+              const field = currentProject.creation_type === 'outline'
+                ? 'outline_text'
+                : currentProject.creation_type === 'descriptions'
+                  ? 'description_text'
+                  : 'idea_prompt';
+              try {
+                await updateProject(projectId, { [field]: inputText } as any);
+              } catch (e) {
+                console.error('自动保存失败:', e);
+              }
+            }
+            navigate(`/project/${projectId}/detail`);
+          }}
+        >
+          <span className="hidden sm:inline">{t('common.next')}</span>
+          <ArrowRight />
+        </UiButton>
+      }
+      toolbar={
+        <div className="flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex flex-1 items-center gap-2 sm:gap-3">
             <Button
               variant="primary"
               icon={<Plus size={16} className="md:w-[18px] md:h-[18px]" />}
               onClick={addNewPage}
-              className="flex-1 sm:flex-initial text-sm md:text-base"
+              className="flex-1 text-sm sm:flex-initial md:text-base"
             >
               {t('outline.addPage')}
             </Button>
-            {isBlankProject ? null : currentProject.pages.length === 0 && !isOutlineStreaming ? (
+            {isBlankProject ? null : (
               <Button
                 variant="secondary"
                 onClick={handleGenerateOutline}
                 disabled={isOutlineStreaming}
-                className="flex-1 sm:flex-initial text-sm md:text-base"
-              >
-                {currentProject.creation_type === 'outline' ? t('outline.parseOutline') : t('outline.autoGenerate')}
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                onClick={handleGenerateOutline}
-                disabled={isOutlineStreaming}
-                className="flex-1 sm:flex-initial text-sm md:text-base"
+                className="flex-1 text-sm sm:flex-initial md:text-base"
               >
                 {isOutlineStreaming
                   ? t('outline.generating')
-                  : currentProject.creation_type === 'outline' ? t('outline.reParseOutline') : t('outline.reGenerate')}
+                  : currentProject.pages.length === 0
+                    ? (currentProject.creation_type === 'outline' ? t('outline.parseOutline') : t('outline.autoGenerate'))
+                    : (currentProject.creation_type === 'outline' ? t('outline.reParseOutline') : t('outline.reGenerate'))}
               </Button>
             )}
-            {/* 设置 popover */}
             <div className="relative" ref={settingsRef}>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setSettingsOpen(!settingsOpen)}
-                icon={<span className="relative"><Settings2 size={16} className="md:w-[18px] md:h-[18px]" />{outlineRequirements && <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-banana-400" />}</span>}
+                icon={<span className="relative"><Settings2 size={16} className="md:w-[18px] md:h-[18px]" />{outlineRequirements && <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-banana-400" />}</span>}
                 title={t('outline.outlineRequirements')}
               />
               {settingsOpen && (
-                <div className="absolute top-full left-0 mt-1 z-50 w-80 rounded-xl border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary shadow-lg dark:shadow-none p-4 space-y-3">
-                  <label className="flex items-center gap-1 text-xs font-medium text-gray-600 dark:text-foreground-tertiary">
+                <div className="absolute left-0 top-full z-50 mt-1 w-80 space-y-3 rounded-xl border border-border bg-card p-4 shadow-lg">
+                  <label className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                     {t('outline.outlineRequirements')}
                   </label>
                   <div data-testid="outline-requirements-textarea">
@@ -670,33 +636,32 @@ export const OutlineEditor: React.FC = () => {
                 </div>
               )}
             </div>
-            {/* 导入导出下拉菜单 */}
             <div className="relative" ref={fileMenuRef}>
               <Button
                 variant="secondary"
                 onClick={() => setFileMenuOpen(!fileMenuOpen)}
                 icon={<FileText size={16} className="md:w-[18px] md:h-[18px]" />}
-                className="flex-1 sm:flex-initial text-sm md:text-base"
+                className="flex-1 text-sm sm:flex-initial md:text-base"
               >
                 {t('outline.importExport')}
                 <ChevronDown size={14} className={`ml-1 transition-transform duration-200 ${fileMenuOpen ? 'rotate-180' : ''}`} />
               </Button>
               {fileMenuOpen && (
-                <div className="absolute top-full left-0 mt-1 z-50 w-full rounded-lg border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary shadow-lg dark:shadow-none overflow-hidden">
+                <div className="absolute left-0 top-full z-50 mt-1 w-full overflow-hidden rounded-lg border border-border bg-card shadow-lg">
                   <button
                     type="button"
                     onClick={() => { handleExportOutline(); setFileMenuOpen(false); }}
                     disabled={currentProject.pages.length === 0}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-gray-600 dark:text-foreground-tertiary hover:bg-gray-50 dark:hover:bg-background-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Download size={14} />
                     {t('outline.export')}
                   </button>
-                  <div className="border-t border-gray-100 dark:border-border-primary" />
+                  <div className="border-t border-border" />
                   <button
                     type="button"
                     onClick={() => { setIsImportModalOpen(true); setFileMenuOpen(false); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-gray-600 dark:text-foreground-tertiary hover:bg-gray-50 dark:hover:bg-background-hover transition-colors duration-150"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent"
                   >
                     <Upload size={14} />
                     {t('outline.import')}
@@ -704,24 +669,23 @@ export const OutlineEditor: React.FC = () => {
                 </div>
               )}
             </div>
-            {/* 手机端：保存按钮 */}
             <Button
               variant="secondary"
               icon={<Save size={16} className="md:w-[18px] md:h-[18px]" />}
               onClick={async () => await saveAllPages()}
-              className="md:hidden flex-1 sm:flex-initial text-sm md:text-base"
+              className="flex-1 text-sm sm:flex-initial md:hidden md:text-base"
             >
               {t('common.save')}
             </Button>
-            <span className="text-xs md:text-sm text-gray-500 dark:text-foreground-tertiary whitespace-nowrap">
+            <Badge variant="outline" className="whitespace-nowrap">
               {t('outline.pageCount', { count: String(currentProject.pages.length) })}
-            </span>
+            </Badge>
           </div>
         </div>
-      </div>
-
+      }
+    >
       {/* 主内容区 */}
-      <main className="flex-1 flex flex-col md:flex-row gap-3 md:gap-6 p-3 md:p-6 overflow-y-auto min-h-0 relative">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 md:flex-row md:gap-6 md:p-6">
         {/* 左侧：可编辑文本区域（可收起）—— 空白项目无来源文本，不显示 */}
         <div
           className={`flex-shrink-0 transition-[width] duration-300 ease-in-out ${isBlankProject ? 'hidden' : 'hidden md:block'}`}
@@ -735,7 +699,7 @@ export const OutlineEditor: React.FC = () => {
               pointerEvents: isPanelOpen ? 'auto' : 'none',
             }}
           >
-            <div className="bg-white dark:bg-background-secondary rounded-card shadow-md border border-gray-100 dark:border-border-primary overflow-hidden">
+            <div className="overflow-hidden rounded-card border border-border bg-card shadow-xs">
               <div className="px-4 py-2.5 flex items-center gap-2 border-b border-gray-100 dark:border-border-secondary">
                 {currentProject.creation_type === 'idea'
                   ? <Sparkle size={14} className="text-banana-500 flex-shrink-0" />
@@ -778,7 +742,7 @@ export const OutlineEditor: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsPanelOpen(true)}
-            className="hidden md:flex absolute left-0 top-6 z-10 items-center justify-center w-6 h-14 bg-white dark:bg-background-secondary border border-l-0 border-gray-200 dark:border-border-primary rounded-r-lg shadow-md text-gray-400 hover:text-banana-500 hover:border-banana-300 dark:hover:border-banana-500/40 hover:shadow-lg transition-all"
+            className="absolute left-0 top-6 z-10 hidden h-14 w-6 items-center justify-center rounded-r-lg border border-l-0 border-border bg-card text-muted-foreground shadow-xs transition-all hover:border-banana-300 hover:text-banana-600 hover:shadow-md md:flex"
           >
             <PanelLeftOpen size={14} />
           </button>
@@ -864,7 +828,7 @@ export const OutlineEditor: React.FC = () => {
                       style={{ opacity: skeletonFading ? 0 : 1 }}
                     >
                       <div className="animate-pulse">
-                        <div className="bg-white dark:bg-background-secondary rounded-xl shadow-sm border border-gray-100 dark:border-border-primary p-4">
+                        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
                         <div className="flex items-start gap-3">
                           <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded mt-1" />
                           <div className="flex-1 space-y-3">
@@ -920,6 +884,6 @@ export const OutlineEditor: React.FC = () => {
         onSelect={activeMaterialTarget === 'input' ? handleInputMaterialSelect : handleReqMaterialSelect}
         multiple
       />
-    </div>
+    </EditorChrome>
   );
 };

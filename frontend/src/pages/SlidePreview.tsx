@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useT } from '@/hooks/useT';
+import { EditorChrome } from '@/components/layout/EditorChrome';
+import { Button as UiButton } from '@/components/ui/button';
 import { devLog } from '@/utils/logger';
 
 // 组件内翻译
@@ -301,7 +303,6 @@ const previewI18n = {
 };
 import {
   Home,
-  ArrowLeft,
   StepBack,
   Download,
   RefreshCw,
@@ -327,7 +328,6 @@ import {
   Presentation,
   AlertTriangle,
 } from 'lucide-react';
-import logoUrl from '@/assets/logo.png';
 import { Button, Loading, Modal, Textarea, useToast, useConfirm, MaterialSelector, ProjectSettingsModal, ExportTasksPanel, TextStyleSelector } from '@/components/shared';
 import { SwitchToSingleModeDialog } from '@/components/template/SwitchToSingleModeDialog';
 import { MaterialGeneratorModal } from '@/components/shared/MaterialGeneratorModal';
@@ -2134,44 +2134,28 @@ export const SlidePreview: React.FC = () => {
   ].filter(Boolean).join(' / ');
 
   return (
-    <div className="h-screen bg-gray-50 dark:bg-background-primary flex flex-col overflow-hidden">
-      {/* 顶栏 */}
-      <header className="h-14 md:h-16 bg-white dark:bg-background-secondary shadow-sm dark:shadow-background-primary/30 border-b border-gray-200 dark:border-border-primary flex items-center justify-between px-3 md:px-6 flex-shrink-0">
-        <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-          <Button
+    <EditorChrome
+      brandTitle={t('home.title')}
+      pageTitle={t('preview.title')}
+      step="preview"
+      localeZh={!!i18n.language?.startsWith('zh')}
+      lockViewport
+      onBack={() => {
+        if (fromHistory) navigate('/history');
+        else navigate(`/project/${projectId}/detail`);
+      }}
+      backLabel={t('common.back')}
+      actions={
+        <>
+          <UiButton
             variant="ghost"
             size="sm"
-            icon={<Home size={16} className="md:w-[18px] md:h-[18px]" />}
             onClick={() => navigate('/')}
-            className="hidden sm:inline-flex flex-shrink-0"
-            >
-              <span className="hidden md:inline">{t('nav.home')}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ArrowLeft size={16} className="md:w-[18px] md:h-[18px]" />}
-              aria-label={t('common.back')}
-              title={t('common.back')}
-              onClick={() => {
-                if (fromHistory) {
-                  navigate('/history');
-                } else {
-                  navigate(`/project/${projectId}/detail`);
-                }
-              }}
-              className="flex-shrink-0"
-            >
-              <span className="hidden sm:inline">{t('common.back')}</span>
-            </Button>
-            <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
-              <img src={logoUrl} alt="" className="w-6 h-6 md:w-8 md:h-8 object-contain flex-shrink-0" />
-              <span className="text-base md:text-xl font-bold truncate">{t('home.title')}</span>
-            </div>
-            <span className="text-gray-400 hidden md:inline">|</span>
-            <span className="text-sm md:text-lg font-semibold truncate hidden sm:inline">{t('preview.title')}</span>
-        </div>
-        <div className="flex items-center gap-1 md:gap-3 flex-shrink-0">
+            className="hidden sm:inline-flex"
+          >
+            <Home />
+            <span className="hidden md:inline">{t('nav.home')}</span>
+          </UiButton>
             <Button
               variant="ghost"
               size="sm"
@@ -2198,7 +2182,7 @@ export const SlidePreview: React.FC = () => {
                 />
               </Button>
               {showTemplateMenu && (
-                <div className="absolute right-0 mt-2 w-44 bg-white dark:bg-background-secondary rounded-lg shadow-lg border border-gray-200 dark:border-border-primary py-2 z-20">
+                <div className="absolute right-0 mt-2 w-44 rounded-lg border border-border bg-card py-2 shadow-lg z-20">
                   {currentProject?.template_mode === 'multi' ? (
                     <>
                       <button
@@ -2314,18 +2298,16 @@ export const SlidePreview: React.FC = () => {
             </div>
           
           <div className="relative">
-            <Button
-              variant="primary"
+            <UiButton
               size="sm"
-              icon={<Download size={16} className="md:w-[18px] md:h-[18px]" />}
               onClick={() => {
                 setExportMenuOpen(!showExportMenu);
                 setShowExportTasksPanel(false);
               }}
               disabled={isMultiSelectMode && selectedPageIds.size === 0}
               title={exportRangeMissingTip}
-              className="text-xs md:text-sm"
             >
+              <Download />
               <span className="hidden sm:inline">
                 {isMultiSelectMode && selectedPageIds.size > 0 
                   ? `${t('preview.export')} (${selectedPageIds.size})` 
@@ -2336,9 +2318,9 @@ export const SlidePreview: React.FC = () => {
                   ? `(${selectedPageIds.size})` 
                   : t('preview.export')}
               </span>
-            </Button>
+            </UiButton>
             {showExportMenu && (
-              <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-background-secondary rounded-lg shadow-lg border border-gray-200 dark:border-border-primary py-2 z-10">
+              <div className="absolute right-0 mt-2 w-56 rounded-lg border border-border bg-card py-2 shadow-lg z-10">
                 {isMultiSelectMode && selectedPageIds.size > 0 && (
                   <div className="px-4 py-2 text-xs text-gray-500 dark:text-foreground-tertiary border-b border-gray-100 dark:border-border-primary">
                     {t('preview.exportSelectedPages', { count: selectedPageIds.size })}
@@ -2396,8 +2378,9 @@ export const SlidePreview: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
-      </header>
+        </>
+      }
+    >
 
       {/* PPTX 导出设置弹窗 */}
       {showPptxExportDialog && (
@@ -2900,9 +2883,9 @@ export const SlidePreview: React.FC = () => {
       {/* 主内容区 */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-w-0 min-h-0">
         {/* 左侧：缩略图列表 */}
-        <aside className="w-full md:w-80 bg-white dark:bg-background-secondary border-b md:border-b-0 md:border-r border-gray-200 dark:border-border-primary flex flex-col flex-shrink-0 min-h-0">
+        <aside className="flex w-full min-h-0 flex-shrink-0 flex-col border-b border-border bg-card md:w-80 md:border-b-0 md:border-r">
           {/* z-20：高于下方同为 sticky z-10 的多选行，否则质量控制的下弹 tooltip 会被它盖住 */}
-          <div className="p-3 md:p-4 border-b border-gray-200 dark:border-border-primary flex-shrink-0 space-y-2 md:space-y-3 md:sticky md:top-0 md:z-20">
+          <div className="flex-shrink-0 space-y-2 border-b border-border p-3 md:sticky md:top-0 md:z-20 md:space-y-3 md:p-4">
             <Button
               variant="primary"
               icon={<Sparkles size={16} className="md:w-[18px] md:h-[18px]" />}
@@ -3051,7 +3034,7 @@ export const SlidePreview: React.FC = () => {
         </aside>
 
         {/* 右侧：大图预览 */}
-        <main className="relative flex-1 flex flex-col bg-gradient-to-br from-banana-50 dark:from-background-primary via-white dark:via-background-primary to-gray-50 dark:to-background-primary min-w-0 overflow-hidden">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {currentProject.pages.length === 0 ? (
             <div className="flex-1 flex items-center justify-center overflow-y-auto">
               <div className="text-center">
@@ -3166,7 +3149,7 @@ export const SlidePreview: React.FC = () => {
                 {/* 预览态：悬浮工具栏 */}
                 <div
                   data-testid="preview-floating-toolbar"
-                  className={`[grid-area:1/1] self-center justify-self-center flex items-center gap-1 rounded-full border border-gray-200 dark:border-border-primary bg-white/95 dark:bg-background-secondary/95 backdrop-blur px-2 py-1.5 shadow-lg origin-center transition-[opacity,transform,visibility] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-opacity motion-reduce:duration-200 [&_button]:whitespace-nowrap ${
+                  className={`[grid-area:1/1] self-center justify-self-center flex items-center gap-1 rounded-full border border-border bg-card/95 backdrop-blur px-2 py-1.5 shadow-lg origin-center transition-[opacity,transform,visibility] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-opacity motion-reduce:duration-200 [&_button]:whitespace-nowrap ${
                     isInlineEditing
                       ? 'invisible scale-[0.97] opacity-0 pointer-events-none'
                       : 'visible scale-100 opacity-100'
@@ -3209,7 +3192,7 @@ export const SlidePreview: React.FC = () => {
                     title={t('preview.play')}
                     aria-label={t('preview.play')}
                   />
-                  <div className="mx-1 h-5 w-px bg-gray-200 dark:bg-border-primary" />
+                  <div className="mx-1 h-5 w-px bg-border" />
                   {imageVersions.length > 1 && (
                     <VersionHistoryMenu
                       versions={imageVersions}
@@ -3278,7 +3261,7 @@ export const SlidePreview: React.FC = () => {
                   )}
                   <div
                     data-testid="inline-edit-panel"
-                    className="relative flex w-full max-w-2xl items-center gap-1 rounded-3xl border border-gray-200 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur dark:border-border-primary dark:bg-background-secondary/95"
+                    className="relative flex w-full max-w-2xl items-center gap-1 rounded-3xl border border-border bg-card/95 px-2 py-1.5 shadow-lg backdrop-blur"
                   >
                     {/* 加参考图：单个 + 图标开菜单（素材库 / 上传） */}
                     <div className="relative flex-shrink-0" ref={attachMenuRef}>
@@ -3292,7 +3275,7 @@ export const SlidePreview: React.FC = () => {
                         <ImagePlus size={18} />
                       </button>
                       {showAttachMenu && (
-                        <div className="absolute bottom-full left-0 z-20 mb-2 w-40 origin-bottom-left overflow-hidden rounded-xl border border-gray-200 bg-white/95 py-1 shadow-lg backdrop-blur animate-[popIn_140ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none dark:border-border-primary dark:bg-background-secondary/95">
+                        <div className="absolute bottom-full left-0 z-20 mb-2 w-40 origin-bottom-left overflow-hidden rounded-xl border border-border bg-card/95 py-1 shadow-lg backdrop-blur animate-[popIn_140ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none">
                           <button
                             type="button"
                             onClick={() => { setShowAttachMenu(false); setIsMaterialSelectorOpen(true); }}
@@ -3361,7 +3344,7 @@ export const SlidePreview: React.FC = () => {
               </div>
 
               {/* 控制栏（lg 以下）：窄屏保持 docked 布局 */}
-              <div data-testid="preview-docked-toolbar" className="lg:hidden bg-white dark:bg-background-secondary border-t border-gray-200 dark:border-border-primary px-3 md:px-6 py-3 md:py-4 flex-shrink-0">
+              <div data-testid="preview-docked-toolbar" className="flex-shrink-0 border-t border-border bg-card px-3 py-3 md:px-6 md:py-4 lg:hidden">
                 {/* flex-wrap + nowrap 按钮：抽屉拉宽后整块换行，而不是把按钮文字折断 */}
                 <div className="flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3 max-w-5xl mx-auto [&_button]:whitespace-nowrap">
                   {/* 导航 */}
@@ -4027,6 +4010,6 @@ export const SlidePreview: React.FC = () => {
         onIndexChange={setSelectedIndex}
       />
 
-    </div>
+    </EditorChrome>
   );
 };

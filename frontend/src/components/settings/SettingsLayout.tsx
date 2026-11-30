@@ -17,13 +17,13 @@ export function SettingsSection({
   return (
     <section aria-label={label || title}>
       <h2
-        className={`text-xl font-semibold text-gray-900 dark:text-foreground-primary ${description ? "mb-1" : "mb-4"} flex items-center`}
+        className={`font-heading text-xl font-semibold text-foreground ${description ? "mb-1" : "mb-4"} flex items-center`}
       >
         {icon}
         <span className="ml-2">{title}</span>
       </h2>
       {description && (
-        <p className="text-sm text-gray-500 dark:text-foreground-tertiary mb-4">
+        <p className="mb-4 text-sm text-muted-foreground">
           {description}
         </p>
       )}
@@ -43,19 +43,19 @@ export function SettingsAdvanced({
   children: ReactNode;
 }) {
   return (
-    <div className="border-t border-gray-200 dark:border-border-primary pt-2">
+    <div className="border-t border-border pt-2">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         className="w-full flex items-center justify-between px-0 py-3 text-left hover:opacity-80 transition-opacity"
       >
-        <span className="text-lg font-semibold text-gray-900 dark:text-foreground-primary">
+        <span className="font-heading text-lg font-semibold text-foreground">
           {label}
         </span>
         <ChevronDown
           size={20}
-          className={`text-gray-500 dark:text-foreground-tertiary transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && <div className="pb-4 space-y-8">{children}</div>}
@@ -78,14 +78,14 @@ export function SettingsServiceRow({
   return (
     <div
       data-testid={testId}
-      className="py-4 border-b border-gray-200 dark:border-border-primary last:border-b-0 space-y-2"
+      className="space-y-2 border-b border-border py-4 last:border-b-0"
     >
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <div className="text-base font-semibold text-gray-800 dark:text-foreground-primary">
+          <div className="text-base font-semibold text-foreground">
             {title}
           </div>
-          <div className="text-sm text-gray-500 dark:text-foreground-tertiary">
+          <div className="text-sm text-muted-foreground">
             {description}
           </div>
         </div>
@@ -97,7 +97,7 @@ export function SettingsServiceRow({
 }
 export function SettingsActions({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-border-primary">
+    <div className="flex items-center justify-between border-t border-border pt-4">
       {children}
     </div>
   );

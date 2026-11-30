@@ -1,8 +1,11 @@
 import React, { useEffect, useCallback, useState, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, FileText, Sparkles, Download, Upload, ChevronDown, Settings2, X, Plus, HelpCircle, ImageIcon, Layers } from 'lucide-react';
-import logoUrl from '@/assets/logo.png';
 import { useT } from '@/hooks/useT';
+import { EditorChrome } from '@/components/layout/EditorChrome';
+import { Button as UiButton } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { MarkdownTextarea, type MarkdownTextareaRef } from '@/components/shared/MarkdownTextarea';
 import PresetCapsules from '@/components/shared/PresetCapsules';
 import { useImagePaste, buildMaterialsMarkdown } from '@/hooks/useImagePaste';
@@ -215,6 +218,7 @@ const SortableFieldPill: React.FC<{
 export const DetailEditor: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { i18n } = useTranslation();
   const t = useT(detailI18n);
   const { projectId } = useParams<{ projectId: string }>();
   const fromHistory = (location.state as any)?.from === 'history';
@@ -623,112 +627,85 @@ export const DetailEditor: React.FC = () => {
   const missingDescCount = currentProject.pages.filter(p => !p.description_content).length;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-background-primary flex flex-col">
-      {/* 顶栏 */}
-      <header className="bg-white dark:bg-background-secondary shadow-sm dark:shadow-background-primary/30 border-b border-gray-200 dark:border-border-primary px-3 md:px-6 py-2 md:py-3 flex-shrink-0">
-        <div className="flex items-center justify-between gap-2 md:gap-4">
-          {/* 左侧：Logo 和标题 */}
-          <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
-            <Button
+    <EditorChrome
+      brandTitle={t('home.title')}
+      pageTitle={t('detail.title')}
+      step="detail"
+      localeZh={!!i18n.language?.startsWith('zh')}
+      onBack={() => {
+        if (fromHistory) navigate('/history');
+        else navigate(`/project/${projectId}/outline`);
+      }}
+      backLabel={t('common.back')}
+      backDisabled={isRenovationProcessing}
+      center={
+        <AiRefineInput
+          title=""
+          placeholder={t('detail.aiPlaceholder')}
+          onSubmit={handleAiRefineDescriptions}
+          disabled={isRenovationProcessing}
+          className="!p-0 !bg-transparent !border-0"
+          onStatusChange={setIsAiRefining}
+        />
+      }
+      mobileCenter={
+        <AiRefineInput
+          title=""
+          placeholder={t('detail.aiPlaceholderShort')}
+          onSubmit={handleAiRefineDescriptions}
+          disabled={isRenovationProcessing}
+          className="!p-0 !bg-transparent !border-0"
+          onStatusChange={setIsAiRefining}
+        />
+      }
+      actions={
+        <>
+          <UiButton
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate(`/project/${projectId}/outline`)}
+            disabled={isRenovationProcessing}
+            className="hidden md:inline-flex"
+          >
+            <ArrowLeft />
+            <span className="hidden lg:inline">{t('common.previous')}</span>
+          </UiButton>
+          {currentProject.template_mode !== 'multi' && (
+            <UiButton
               variant="ghost"
               size="sm"
-              icon={<ArrowLeft size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() => {
-                if (fromHistory) {
-                  navigate('/history');
-                } else {
-                  navigate(`/project/${projectId}/outline`);
-                }
-              }}
-              disabled={isRenovationProcessing}
-              className="flex-shrink-0"
-            >
-              <span className="hidden sm:inline">{t('common.back')}</span>
-            </Button>
-            <div className="flex items-center gap-1.5 md:gap-2">
-              <img src={logoUrl} alt="" className="w-6 h-6 md:w-8 md:h-8 object-contain flex-shrink-0" />
-              <span className="text-base md:text-xl font-bold">{t('home.title')}</span>
-            </div>
-            <span className="text-gray-400 hidden lg:inline">|</span>
-            <span className="text-sm md:text-lg font-semibold hidden lg:inline">{t('detail.title')}</span>
-          </div>
-          
-          {/* 中间：AI 修改输入框 */}
-          <div className="flex-1 max-w-xl mx-auto hidden md:block md:-translate-x-3 pr-10">
-            <AiRefineInput
-              title=""
-              placeholder={t('detail.aiPlaceholder')}
-              onSubmit={handleAiRefineDescriptions}
-              disabled={isRenovationProcessing}
-              className="!p-0 !bg-transparent !border-0"
-              onStatusChange={setIsAiRefining}
-            />
-          </div>
-
-          {/* 右侧：操作按钮 */}
-          <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<ArrowLeft size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() => navigate(`/project/${projectId}/outline`)}
+              onClick={handleSwitchToMulti}
               disabled={isRenovationProcessing}
               className="hidden md:inline-flex"
             >
-              <span className="hidden lg:inline">{t('common.previous')}</span>
-            </Button>
-            {currentProject.template_mode !== 'multi' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<Layers size={16} className="md:w-[18px] md:h-[18px]" />}
-                onClick={handleSwitchToMulti}
-                disabled={isRenovationProcessing}
-                className="hidden md:inline-flex"
-              >
-                <span className="hidden lg:inline">{t('detail.toMultiTemplate')}</span>
-              </Button>
-            )}
-            {/* multi 模式下一步是模板配置（生成在预览页发生），文案与去向保持一致 */}
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<ArrowRight size={16} className="md:w-[18px] md:h-[18px]" />}
-              onClick={() =>
-                navigate(
-                  currentProject.template_mode === 'multi'
-                    ? `/project/${projectId}/template-setup`
-                    : `/project/${projectId}/preview`
-                )
-              }
-              disabled={!hasAllDescriptions || isRenovationProcessing}
-              title={!hasAllDescriptions && !isRenovationProcessing ? t('detail.disabledNextTip', { count: missingDescCount }) : undefined}
-              className="text-xs md:text-sm"
-            >
-              <span className="hidden sm:inline">
-                {currentProject.template_mode === 'multi'
-                  ? t('detail.toTemplateSetup')
-                  : t('detail.generateImages')}
-              </span>
-            </Button>
-          </div>
-        </div>
-        
-        {/* 移动端：AI 输入框 */}
-        <div className="mt-2 md:hidden">
-            <AiRefineInput
-            title=""
-            placeholder={t('detail.aiPlaceholderShort')}
-            onSubmit={handleAiRefineDescriptions}
-            disabled={isRenovationProcessing}
-            className="!p-0 !bg-transparent !border-0"
-            onStatusChange={setIsAiRefining}
-          />
-        </div>
-      </header>
-
-      {/* 操作栏 */}
-      <div className="bg-white dark:bg-background-secondary border-b border-gray-200 dark:border-border-primary px-3 md:px-6 py-3 md:py-4 flex-shrink-0">
+              <Layers />
+              <span className="hidden lg:inline">{t('detail.toMultiTemplate')}</span>
+            </UiButton>
+          )}
+          {/* multi 模式下一步是模板配置（生成在预览页发生），文案与去向保持一致 */}
+          <UiButton
+            size="sm"
+            onClick={() =>
+              navigate(
+                currentProject.template_mode === 'multi'
+                  ? `/project/${projectId}/template-setup`
+                  : `/project/${projectId}/preview`
+              )
+            }
+            disabled={!hasAllDescriptions || isRenovationProcessing}
+            title={!hasAllDescriptions && !isRenovationProcessing ? t('detail.disabledNextTip', { count: missingDescCount }) : undefined}
+          >
+            <span className="hidden sm:inline">
+              {currentProject.template_mode === 'multi'
+                ? t('detail.toTemplateSetup')
+                : t('detail.generateImages')}
+            </span>
+            <ArrowRight />
+          </UiButton>
+        </>
+      }
+      toolbar={
+        <>
         {isRenovationProcessing ? (
           <div className="max-w-xl mx-auto">
             <div className="flex items-center justify-between mb-1.5">
@@ -778,7 +755,7 @@ export const DetailEditor: React.FC = () => {
                 title={t('detail.descSettings')}
               />
               {settingsOpen && (
-                <div className="absolute top-full left-0 mt-1 z-50 w-80 rounded-xl border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary shadow-lg dark:shadow-none p-4 space-y-4">
+                <div className="absolute top-full left-0 z-50 mt-1 w-80 space-y-4 rounded-xl border border-border bg-card p-4 shadow-lg">
                   {/* 生成模式 */}
                   <div>
                     <label className="flex items-center gap-1 text-xs font-medium text-gray-600 dark:text-foreground-tertiary mb-1.5">
@@ -948,7 +925,7 @@ export const DetailEditor: React.FC = () => {
                 <ChevronDown size={14} className={`ml-1 transition-transform duration-200 ${fileMenuOpen ? 'rotate-180' : ''}`} />
               </Button>
               {fileMenuOpen && (
-                <div className="absolute top-full right-0 mt-1 z-50 min-w-[160px] rounded-lg border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary shadow-lg dark:shadow-none overflow-hidden">
+                <div className="absolute top-full right-0 z-50 mt-1 min-w-[160px] overflow-hidden rounded-lg border border-border bg-card shadow-lg">
                   <button
                     type="button"
                     onClick={() => { handleExportDescriptions(); setFileMenuOpen(false); }}
@@ -979,14 +956,16 @@ export const DetailEditor: React.FC = () => {
                 </div>
               )}
             </div>
-            <span className="text-xs md:text-sm text-gray-500 dark:text-foreground-tertiary whitespace-nowrap">
+            <Badge variant="outline" className="whitespace-nowrap">
               {currentProject.pages.filter((p) => p.description_content).length} /{' '}
               {currentProject.pages.length} {t('detail.pagesCompleted')}
-            </span>
+            </Badge>
           </div>
         </div>
         )}
-      </div>
+        </>
+      }
+    >
 
       {/* 主内容区 */}
       <main className="flex-1 p-3 md:p-6 overflow-y-auto min-h-0">
@@ -1091,6 +1070,6 @@ export const DetailEditor: React.FC = () => {
         onSelect={handleMaterialSelect}
         multiple
       />
-    </div>
+    </EditorChrome>
   );
 };

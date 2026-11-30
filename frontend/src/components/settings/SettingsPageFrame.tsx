@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, ArrowUp } from "lucide-react";
-import { Button, Card } from "@/components/shared";
+import { ArrowLeft, ArrowUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { useT } from "@/hooks/useT";
 import { settingsI18n } from "./settingsI18n";
 const SCROLL_SHOW_THRESHOLD = 300;
@@ -39,47 +46,42 @@ export const SettingsPageFrame: React.FC<{
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-banana-50 dark:from-background-primary to-yellow-50 dark:to-background-primary">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Card className="p-6 md:p-8">
-          <div className="space-y-8">
-            {/* 顶部标题 */}
-            <div className="flex items-center justify-between pb-6 border-b border-gray-200 dark:border-border-primary">
-              <div className="flex items-center">
-                <Button
-                  variant="secondary"
-                  icon={<Home size={18} />}
-                  onClick={handleBack}
-                  className="mr-4 shrink-0 whitespace-nowrap"
-                >
-                  {t("nav.backToHome")}
-                </Button>
-                <div className="min-w-0">
-                  <h1 className="text-2xl font-bold text-gray-900 dark:text-foreground-primary">
-                    {title || t("settings.title")}
-                  </h1>
-                  <p className="text-sm text-gray-500 dark:text-foreground-tertiary mt-1">
-                    {subtitle || t("settings.subtitle")}
-                  </p>
-                </div>
+    <div className="banana-wash min-h-screen">
+      <div className="container mx-auto max-w-4xl px-4 py-8">
+        <Card>
+          <CardHeader className="border-b border-border">
+            <div className="flex items-start gap-3">
+              <Button variant="outline" size="sm" onClick={handleBack} className="shrink-0">
+                <ArrowLeft />
+                {t("nav.backToHome")}
+              </Button>
+              <div className="min-w-0">
+                <CardTitle render={<h1 />} className="text-2xl">
+                  {title || t("settings.title")}
+                </CardTitle>
+                <CardDescription className="mt-1">
+                  {subtitle || t("settings.subtitle")}
+                </CardDescription>
               </div>
             </div>
-
-            {children}
-          </div>
+          </CardHeader>
+          <CardPanel>
+            <div className="space-y-8">{children}</div>
+          </CardPanel>
         </Card>
       </div>
 
       {showTop && (
-        <button
+        <Button
           data-testid="back-to-top-button"
           aria-label="Back to top"
           title="Back to top"
+          size="icon"
+          className="fixed bottom-6 right-6 z-50 rounded-full shadow-lg"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-6 p-3 rounded-full bg-banana-500 text-white shadow-lg hover:bg-banana-600 transition-all z-50"
         >
-          <ArrowUp size={20} />
-        </button>
+          <ArrowUp />
+        </Button>
       )}
     </div>
   );
