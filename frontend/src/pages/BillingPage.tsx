@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, useToast } from '@/components/shared';
+import { useToast } from '@/components/shared';
 import {
   createBillingOrder,
   getEpayStatus,
@@ -11,6 +11,19 @@ import {
   type BillingPlan,
 } from '@/api/authBilling';
 import { useAuthStore } from '@/store/useAuthStore';
+import { AppHeader } from '@/components/layout/AppHeader';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
 export const BillingPage: React.FC = () => {
   const { user, entitlement, refreshMe, hydrate } = useAuthStore();
@@ -71,71 +84,103 @@ export const BillingPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-background-primary flex items-center justify-center px-4">
-        <Card className="p-8 max-w-md space-y-4 text-center">
-          <h1 className="text-xl font-bold">订单与套餐</h1>
-          <p className="text-foreground-secondary text-sm">请先登录后再查看订单或购买套餐。</p>
-          <Link to="/auth">
-            <Button>去登录</Button>
-          </Link>
-        </Card>
+      <div className="banana-wash min-h-screen">
+        <AppHeader />
+        <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
+          <Card className="w-full">
+            <CardHeader>
+              <CardTitle>订单与套餐</CardTitle>
+              <CardDescription>请先登录后再查看订单或购买套餐。</CardDescription>
+            </CardHeader>
+            <CardFooter className="justify-center">
+              <Link to="/auth">
+                <Button>去登录</Button>
+              </Link>
+            </CardFooter>
+          </Card>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background-primary px-4 py-10">
-      <div className="max-w-3xl mx-auto space-y-8">
-        <div className="flex items-center justify-between gap-4">
+    <div className="banana-wash min-h-screen">
+      <AppHeader />
+      <main className="mx-auto max-w-3xl space-y-8 px-4 py-10">
+        <div className="flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground-primary">账户与订单</h1>
-            <p className="text-sm text-foreground-secondary mt-1">{user.email}</p>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+              Account
+            </p>
+            <h1 className="font-heading mt-1 text-3xl font-semibold tracking-tight">
+              账户与订单
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
           </div>
-          <Link to="/" className="text-sm text-foreground-secondary hover:underline">
+          <Link
+            to="/"
+            className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          >
             返回首页
           </Link>
         </div>
 
-        <Card className="p-6 grid grid-cols-2 gap-4">
-          <div>
-            <div className="text-sm text-foreground-secondary">剩余生图额度</div>
-            <div className="text-2xl font-semibold">
-              {entitlement?.quota_images_remaining ?? 0}
-            </div>
-          </div>
-          <div>
-            <div className="text-sm text-foreground-secondary">剩余提壳额度</div>
-            <div className="text-2xl font-semibold">
-              {entitlement?.quota_shells_remaining ?? 0}
-            </div>
-          </div>
-        </Card>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>剩余生图额度</CardDescription>
+              <CardTitle className="text-3xl tabular-nums">
+                {entitlement?.quota_images_remaining ?? 0}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>剩余提壳额度</CardDescription>
+              <CardTitle className="text-3xl tabular-nums">
+                {entitlement?.quota_shells_remaining ?? 0}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+        </div>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">套餐</h2>
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-lg font-semibold">套餐</h2>
+            <Badge variant={epayReady ? 'success' : 'warning'}>
+              {epayReady ? '支付宝已配置' : '仅模拟支付'}
+            </Badge>
+          </div>
           {!epayReady && (
-            <p className="text-sm text-amber-600 dark:text-amber-400">
-              易支付尚未配置：支付宝通道不可用，本地可用「模拟支付」验收额度。
-            </p>
+            <Alert variant="warning">
+              <AlertTitle>易支付未配置</AlertTitle>
+              <AlertDescription>
+                支付宝通道不可用，本地可用「模拟支付」验收额度到账。
+              </AlertDescription>
+            </Alert>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             {plans
               .filter((p) => p.code !== 'free')
               .map((plan) => (
-                <Card key={plan.id} className="p-5 space-y-3">
-                  <div className="font-semibold text-lg">{plan.name}</div>
-                  <div className="text-2xl">
-                    ¥{(plan.price_cents / 100).toFixed(2)}
-                  </div>
-                  <div className="text-sm text-foreground-secondary">
-                    生图 {plan.quota_images} · 提壳 {plan.quota_shells}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
+                <Card key={plan.id}>
+                  <CardHeader>
+                    <CardTitle>{plan.name}</CardTitle>
+                    <CardDescription>
+                      生图 {plan.quota_images} · 提壳 {plan.quota_shells}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardPanel>
+                    <div className="font-heading text-3xl font-semibold tabular-nums">
+                      ¥{(plan.price_cents / 100).toFixed(2)}
+                    </div>
+                  </CardPanel>
+                  <CardFooter className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
+                      variant="secondary"
                       loading={busy}
                       onClick={() => buy(plan, 'mock')}
-                      variant="secondary"
                     >
                       模拟支付
                     </Button>
@@ -147,36 +192,44 @@ export const BillingPage: React.FC = () => {
                     >
                       支付宝
                     </Button>
-                  </div>
+                  </CardFooter>
                 </Card>
               ))}
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">订单</h2>
+        <Separator />
+
+        <section className="space-y-4">
+          <h2 className="font-heading text-lg font-semibold">订单</h2>
           {orders.length === 0 ? (
-            <p className="text-sm text-foreground-secondary">暂无订单</p>
+            <p className="text-sm text-muted-foreground">暂无订单</p>
           ) : (
             <div className="space-y-2">
               {orders.map((order) => (
-                <Card key={order.id} className="p-4 flex justify-between gap-4 text-sm">
+                <Card key={order.id} className="flex-row items-center justify-between gap-4 p-4">
                   <div>
-                    <div className="font-medium">{order.plan?.name || order.plan_id}</div>
-                    <div className="text-foreground-secondary">
+                    <div className="font-medium">
+                      {order.plan?.name || order.plan_id}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
                       {order.created_at?.slice(0, 19).replace('T', ' ')} · {order.provider}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div>¥{(order.amount_cents / 100).toFixed(2)}</div>
-                    <div className="text-foreground-secondary">{order.status}</div>
+                    <div className="tabular-nums">
+                      ¥{(order.amount_cents / 100).toFixed(2)}
+                    </div>
+                    <Badge variant="outline" className="mt-1">
+                      {order.status}
+                    </Badge>
                   </div>
                 </Card>
               ))}
             </div>
           )}
         </section>
-      </div>
+      </main>
     </div>
   );
 };

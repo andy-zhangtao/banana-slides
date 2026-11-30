@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Upload, RefreshCw, Check, Trash2, ArrowLeft } from 'lucide-react';
-import { Button, Card, useToast } from '@/components/shared';
+import { ArrowLeft, Check, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { useToast } from '@/components/shared';
 import {
   confirmStyleShell,
   createStyleShellFromPpt,
@@ -13,6 +13,21 @@ import {
   styleShellImageUrl,
   type StyleShellSet,
 } from '@/api/styleShell';
+import { AppHeader } from '@/components/layout/AppHeader';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+
 export const StyleShellPage: React.FC = () => {
   const { show } = useToast();
   const navigate = useNavigate();
@@ -40,7 +55,11 @@ export const StyleShellPage: React.FC = () => {
       const shell = detail.data;
       if (!shell) continue;
       setActive(shell);
-      if (shell.status === 'preview_ready' || shell.status === 'failed' || shell.status === 'confirmed') {
+      if (
+        shell.status === 'preview_ready' ||
+        shell.status === 'failed' ||
+        shell.status === 'confirmed'
+      ) {
         return shell;
       }
     }
@@ -146,132 +165,170 @@ export const StyleShellPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background-primary px-4 py-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <Link to="/" className="inline-flex items-center gap-1 text-sm text-foreground-secondary hover:underline mb-2">
-              <ArrowLeft className="w-4 h-4" /> 返回首页
-            </Link>
-            <h1 className="text-2xl font-bold text-foreground-primary">PPT 风格模板</h1>
-            <p className="text-sm text-foreground-secondary mt-1">
-              借壳不借文：上传公司/个人 PPT，去掉文字后留下背景与 Logo，当作新内容的视觉模板。
-              这和「PPT 翻新」不是一回事。
-            </p>
-          </div>
+    <div className="banana-wash min-h-screen">
+      <AppHeader />
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+        <div>
+          <Link
+            to="/"
+            className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
+          >
+            <ArrowLeft className="size-4" /> 返回首页
+          </Link>
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Style Shell · F4
+          </p>
+          <h1 className="font-heading mt-1 text-3xl font-semibold tracking-tight">
+            PPT 风格模板
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            借壳不借文：上传公司/个人 PPT，去掉文字后留下背景与 Logo，当作新内容的视觉模板。
+            这和「PPT 内容翻新」不是一回事。
+          </p>
         </div>
 
-        <Card className="p-6">
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,.ppt,.pptx"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onUpload(f);
-              e.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => inputRef.current?.click()}
-            className="w-full border-2 border-dashed border-banana-400/60 rounded-xl p-10 text-center hover:bg-banana-50/40 dark:hover:bg-background-hover transition"
-          >
-            <Upload className="w-8 h-8 mx-auto mb-3 text-banana-600" />
-            <div className="font-medium">{uploading ? '正在提取…' : '点击或拖拽上传 PDF / PPTX'}</div>
-            <div className="text-sm text-foreground-secondary mt-1">系统会去字并生成可预览的干净底板</div>
-          </button>
+        <Alert variant="info">
+          <AlertTitle>产品边界</AlertTitle>
+          <AlertDescription>
+            本页只提取去字底板。若要保留旧文案并重生内容，请回首页使用「PPT 内容翻新」。
+          </AlertDescription>
+        </Alert>
+
+        <Card>
+          <CardPanel className="pt-6">
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,.ppt,.pptx"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onUpload(f);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+              className={cn(
+                'flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 px-6 py-12 text-center transition hover:bg-muted/70',
+                uploading && 'opacity-64',
+              )}
+            >
+              <Upload className="mb-3 size-8 text-foreground" />
+              <div className="font-medium">
+                {uploading ? '正在提取…' : '点击或拖拽上传 PDF / PPTX'}
+              </div>
+              <div className="mt-1 text-sm text-muted-foreground">
+                系统会去字并生成可预览的干净底板
+              </div>
+            </button>
+          </CardPanel>
         </Card>
 
-        <div className="grid lg:grid-cols-[240px_1fr] gap-6">
-          <Card className="p-4 space-y-2 h-fit">
-            <div className="text-sm font-semibold mb-2">我的模板套</div>
-            {sets.length === 0 && (
-              <p className="text-xs text-foreground-secondary">还没有模板</p>
-            )}
-            {sets.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => openSet(s.id)}
-                className={`w-full text-left rounded-lg px-3 py-2 text-sm ${
-                  active?.id === s.id ? 'bg-banana-100 dark:bg-background-hover' : 'hover:bg-background-hover'
-                }`}
-              >
-                <div className="font-medium truncate">{s.name}</div>
-                <div className="text-xs text-foreground-secondary">
-                  {s.status} · {s.page_count} 页
-                </div>
-              </button>
-            ))}
+        <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle className="text-base">我的模板套</CardTitle>
+              <CardDescription>{sets.length} 套</CardDescription>
+            </CardHeader>
+            <CardPanel className="space-y-1">
+              {sets.length === 0 && (
+                <p className="text-xs text-muted-foreground">还没有模板</p>
+              )}
+              {sets.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => openSet(s.id)}
+                  className={cn(
+                    'w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-accent',
+                    active?.id === s.id && 'bg-accent',
+                  )}
+                >
+                  <div className="truncate font-medium">{s.name}</div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Badge variant="outline" size="sm">
+                      {s.status}
+                    </Badge>
+                    {s.page_count} 页
+                  </div>
+                </button>
+              ))}
+            </CardPanel>
           </Card>
 
           <div className="space-y-4">
             {!active && (
-              <Card className="p-8 text-sm text-foreground-secondary text-center">
-                上传或选择左侧一套模板查看去字预览
+              <Card>
+                <CardPanel className="py-12 text-center text-sm text-muted-foreground">
+                  上传或选择左侧一套模板查看去字预览
+                </CardPanel>
               </Card>
             )}
             {active && (
               <>
-                <div className="flex flex-wrap items-center gap-2 justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-semibold text-lg">{active.name}</div>
-                    <div className="text-sm text-foreground-secondary">
+                    <div className="font-heading text-xl font-semibold">{active.name}</div>
+                    <div className="mt-1 text-sm text-muted-foreground">
                       状态 {active.status}
                       {active.error_message ? ` · ${active.error_message}` : ''}
                     </div>
                   </div>
                   <div className="flex gap-2">
                     {active.status !== 'confirmed' && (
-                      <Button loading={busy} onClick={onConfirm} icon={<Check className="w-4 h-4" />}>
+                      <Button loading={busy} onClick={onConfirm}>
+                        <Check />
                         确认入库
                       </Button>
                     )}
-                    <Button
-                      variant="ghost"
-                      onClick={() => onDelete(active.id)}
-                      icon={<Trash2 className="w-4 h-4" />}
-                    >
+                    <Button variant="ghost" onClick={() => onDelete(active.id)}>
+                      <Trash2 />
                       删除
                     </Button>
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
+                <Separator />
+
+                <div className="grid gap-4 sm:grid-cols-2">
                   {(active.pages || []).map((page) => (
                     <Card key={page.id} className="overflow-hidden">
-                      <div className="grid grid-cols-2 gap-px bg-background-secondary">
-                        <div className="bg-background-primary p-2">
-                          <div className="text-[10px] text-foreground-tertiary mb-1">原图</div>
+                      <div className="grid grid-cols-2 gap-px bg-border">
+                        <div className="bg-card p-2">
+                          <div className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                            原图
+                          </div>
                           {page.original_url ? (
                             <img
                               src={styleShellImageUrl(page.original_url)}
                               alt={`original-${page.page_index}`}
-                              className="w-full rounded"
+                              className="w-full rounded-md"
                             />
                           ) : (
-                            <div className="aspect-video bg-background-secondary" />
+                            <div className="aspect-video rounded-md bg-muted" />
                           )}
                         </div>
-                        <div className="bg-background-primary p-2">
-                          <div className="text-[10px] text-foreground-tertiary mb-1">去字</div>
+                        <div className="bg-card p-2">
+                          <div className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                            去字
+                          </div>
                           {page.cleaned_url ? (
                             <img
                               src={styleShellImageUrl(page.cleaned_url)}
                               alt={`clean-${page.page_index}`}
-                              className="w-full rounded"
+                              className="w-full rounded-md"
                             />
                           ) : (
-                            <div className="aspect-video bg-background-secondary flex items-center justify-center text-xs text-foreground-secondary">
+                            <div className="flex aspect-video items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
                               {page.detext_status}
                             </div>
                           )}
                         </div>
                       </div>
-                      <div className="p-3 flex items-center justify-between gap-2 text-sm">
+                      <CardFooter className="justify-between gap-2 text-sm">
                         <label className="inline-flex items-center gap-2">
                           <input
                             type="checkbox"
@@ -289,12 +346,12 @@ export const StyleShellPage: React.FC = () => {
                               variant="ghost"
                               loading={busy}
                               onClick={() => retryPage(page.id)}
-                              icon={<RefreshCw className="w-3 h-3" />}
                             >
+                              <RefreshCw />
                               重试
                             </Button>
                           )}
-                      </div>
+                      </CardFooter>
                     </Card>
                   ))}
                 </div>
@@ -302,7 +359,7 @@ export const StyleShellPage: React.FC = () => {
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

@@ -1,7 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Card, Input, useToast } from '@/components/shared';
+import { useToast } from '@/components/shared';
 import { useAuthStore } from '@/store/useAuthStore';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from '@/components/ui/card';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import logoUrl from '@/assets/logo.png';
 
 export const AuthPage: React.FC = () => {
   const [params] = useSearchParams();
@@ -26,57 +39,67 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background-primary flex items-center justify-center px-4">
-      <Card className="w-full max-w-md p-8 space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground-primary">
-            {mode === 'login' ? '登录' : '注册'}
-          </h1>
-          <p className="text-sm text-foreground-secondary mt-1">
-            账号用于订单、额度与风格模板。本地可继续不登录使用开源能力。
-          </p>
-        </div>
-
-        <form className="space-y-4" onSubmit={onSubmit}>
-          <div>
-            <label className="block text-sm mb-1 text-foreground-secondary">邮箱</label>
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
+    <div className="banana-wash relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-banana-500/10 to-transparent" />
+      <Card className="relative w-full max-w-md">
+        <CardHeader className="items-center text-center">
+          <img src={logoUrl} alt="蕉幻" className="mb-2 h-12 w-auto rounded-lg object-contain" />
+          <CardTitle className="font-heading text-2xl">
+            {mode === 'login' ? '登录蕉幻' : '注册蕉幻'}
+          </CardTitle>
+          <CardDescription>
+            账号用于订单、额度与风格模板。本地开源能力可不登录继续使用。
+          </CardDescription>
+        </CardHeader>
+        <CardPanel>
+          <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+            <Field>
+              <FieldLabel>邮箱</FieldLabel>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+              />
+            </Field>
+            <Field>
+              <FieldLabel>密码</FieldLabel>
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                placeholder="至少 6 位"
+              />
+              <FieldDescription>
+                {mode === 'register' ? '注册成功后会领取免费额度（若后端已启用）。' : '使用注册时的邮箱密码登录。'}
+              </FieldDescription>
+            </Field>
+            {error && <FieldError>{error}</FieldError>}
+            <Button type="submit" className="w-full" size="lg" loading={loading}>
+              {mode === 'login' ? '登录' : '注册并领取免费额度'}
+            </Button>
+          </form>
+        </CardPanel>
+        <CardFooter className="flex flex-col gap-3">
+          <Separator />
+          <div className="flex w-full items-center justify-between text-sm">
+            <button
+              type="button"
+              className="text-foreground underline-offset-4 hover:underline"
+              onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
+            >
+              {mode === 'login' ? '没有账号？注册' : '已有账号？登录'}
+            </button>
+            <Link to="/" className="text-muted-foreground underline-offset-4 hover:underline">
+              返回首页
+            </Link>
           </div>
-          <div>
-            <label className="block text-sm mb-1 text-foreground-secondary">密码</label>
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            />
-          </div>
-          {error && <p className="text-sm text-red-500">{error}</p>}
-          <Button type="submit" className="w-full" loading={loading}>
-            {mode === 'login' ? '登录' : '注册并领取免费额度'}
-          </Button>
-        </form>
-
-        <div className="flex items-center justify-between text-sm">
-          <button
-            type="button"
-            className="text-banana-600 hover:underline"
-            onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-          >
-            {mode === 'login' ? '没有账号？注册' : '已有账号？登录'}
-          </button>
-          <Link to="/" className="text-foreground-secondary hover:underline">
-            返回首页
-          </Link>
-        </div>
+        </CardFooter>
       </Card>
     </div>
   );
