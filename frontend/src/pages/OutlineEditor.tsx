@@ -750,7 +750,7 @@ export const OutlineEditor: React.FC = () => {
 
         {/* 移动端：始终显示卡片（空白项目无来源文本，不显示） */}
         <div className={`${isBlankProject ? 'hidden' : 'md:hidden'} w-full flex-shrink-0`}>
-          <div className="bg-white dark:bg-background-secondary rounded-card shadow-md border border-gray-100 dark:border-border-primary overflow-hidden">
+          <div className="overflow-hidden rounded-card border border-border bg-card shadow-xs">
             <div className="px-4 py-2.5 flex items-center gap-2 border-b border-gray-100 dark:border-border-secondary">
               {currentProject.creation_type === 'idea'
                 ? <Sparkle size={14} className="text-banana-500 flex-shrink-0" />
