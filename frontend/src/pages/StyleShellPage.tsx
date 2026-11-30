@@ -14,7 +14,6 @@ import {
   type StyleShellSet,
 } from '@/api/styleShell';
 import { AppHeader } from '@/components/layout/AppHeader';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -175,24 +174,13 @@ export const StyleShellPage: React.FC = () => {
           >
             <ArrowLeft className="size-4" /> 返回首页
           </Link>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Style Shell · F4
-          </p>
-          <h1 className="font-heading mt-1 text-3xl font-semibold tracking-tight">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">
             PPT 风格模板
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            借壳不借文：上传公司/个人 PPT，去掉文字后留下背景与 Logo，当作新内容的视觉模板。
-            这和「PPT 内容翻新」不是一回事。
+            上传一份你喜欢的 PPT，我们把字擦掉，只留背景和 Logo。
           </p>
         </div>
-
-        <Alert variant="info">
-          <AlertTitle>产品边界</AlertTitle>
-          <AlertDescription>
-            本页只提取去字底板。若要保留旧文案并重生内容，请回首页使用「PPT 内容翻新」。
-          </AlertDescription>
-        </Alert>
 
         <Card>
           <CardPanel className="pt-6">
@@ -220,9 +208,6 @@ export const StyleShellPage: React.FC = () => {
               <div className="font-medium">
                 {uploading ? '正在提取…' : '点击或拖拽上传 PDF / PPTX'}
               </div>
-              <div className="mt-1 text-sm text-muted-foreground">
-                系统会去字并生成可预览的干净底板
-              </div>
             </button>
           </CardPanel>
         </Card>
@@ -234,9 +219,6 @@ export const StyleShellPage: React.FC = () => {
               <CardDescription>{sets.length} 套</CardDescription>
             </CardHeader>
             <CardPanel className="space-y-1">
-              {sets.length === 0 && (
-                <p className="text-xs text-muted-foreground">还没有模板</p>
-              )}
               {sets.map((s) => (
                 <button
                   key={s.id}

@@ -3,18 +3,13 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Sparkles, FileText, FileEdit, ImagePlus, Paperclip, Palette, ChevronDown, Upload, RefreshCw, FilePlus, ArrowRight, X, Layers, FileStack } from 'lucide-react';
-import { Button, useToast, MaterialGeneratorModal, MaterialCenterModal, MaterialSelector, ReferenceFileList, ReferenceFileSelector, FilePreviewModal, HelpModal, Footer, TextStyleSelector } from '@/components/shared';
+import { Sparkles, FileText, FileEdit, Paperclip, ChevronDown, Upload, RefreshCw, FilePlus, ArrowRight, X, Layers, FileStack } from 'lucide-react';
+import { Button, useToast, MaterialGeneratorModal, MaterialCenterModal, MaterialSelector, ReferenceFileList, ReferenceFileSelector, FilePreviewModal, Footer } from '@/components/shared';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Button as UiButton } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card as UiCard, CardDescription, CardHeader, CardPanel } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { MarkdownTextarea, type MarkdownTextareaRef } from '@/components/shared/MarkdownTextarea';
-import { TemplateSelector, getTemplateFile } from '@/components/shared/TemplateSelector';
+import { getTemplateFile } from '@/components/shared/TemplateSelector';
 import { listUserTemplates, type UserTemplate, uploadReferenceFile, type ReferenceFile, associateFileToProject, triggerFileParse, associateMaterialsToProject, createPptRenovationProject } from '@/api/endpoints';
-import { listStyleShells, type StyleShellSet } from '@/api/styleShell';
 import { useProjectStore } from '@/store/useProjectStore';
 import { devLog } from '@/utils/logger';
 import { useImagePaste, buildMaterialsMarkdown } from '@/hooks/useImagePaste';
@@ -41,8 +36,13 @@ const homeI18n = {
     },
     home: {
       title: '梦幻 PPT',
-      subtitle: 'Vibe your slides like vibe coding',
-      tagline: '基于 nano banana pro 的原生 AI PPT 生成器',
+      subtitle: '把一句意图，铺成整场幻灯片',
+      support: '选一条路径进入创作。不必先填完整大纲，后面随时改。',
+      workspaceLabel: '创作台',
+      advancedLabel: '进阶',
+      shellBindTitle: '绑定视觉壳',
+      shellNone: '暂不绑定',
+      shellExtract: '去提取',
       features: {
         oneClick: '一句话生成 PPT',
         naturalEdit: '自然语言修改',
@@ -50,33 +50,34 @@ const homeI18n = {
         export: '一键导出 PPTX/PDF',
       },
       tabs: {
-        idea: '一句话生成',
-        document: '文档生成',
-        style_shell: 'PPT 风格模板',
-        outline: '从大纲生成',
-        description: '从描述生成',
-        ppt_renovation: 'PPT 内容翻新',
+        idea: '从意图开始',
+        document: '从材料开始',
+        style_shell: '借一套视觉壳',
+        outline: '粘贴大纲',
+        description: '粘贴页描述',
+        ppt_renovation: '重写旧稿',
       },
       tabDescriptions: {
-        idea: '输入你的想法，AI 将为你生成完整的 PPT',
-        document: '上传 PDF / Word / Markdown 等材料，结合主题生成 PPT',
-        style_shell: '上传现成 PPT，去字留壳，当作新内容的视觉模板（借壳不借文）',
-        outline: '已有大纲？直接粘贴，AI 将自动切分为结构化大纲',
-        description: '已有完整描述？AI 将自动解析并直接生成图片，跳过大纲步骤',
-        ppt_renovation: '上传已有的 PDF/PPTX，解析旧文案并重新生成翻新内容（与风格模板不同）',
+        idea: '以主题意图生成结构化大纲与页面草案。',
+        document: '基于已上传材料与主题意图生成演示文稿。',
+        style_shell: '上传现有演示文稿，提取去字视觉底板，供后续内容套用。',
+        outline: '直接导入既有大纲，进入后续编排。',
+        description: '基于逐页描述进入生图准备。',
+        ppt_renovation: '保留原稿结构与信息点，按新风格重新生成画面。',
       },
       placeholders: {
-        idea: '例如：生成一份关于 AI 发展史的演讲 PPT',
-        outline: '粘贴你的 PPT 大纲...',
-        description: '粘贴你的完整页面描述...',
-      },
-      examples: {
-        outline: '格式示例：\n\n第一页：AI 的起源\n- 1956年达特茅斯会议\n- 早期研究者的愿景\n\n第二页：机器学习的发展\n- 从规则驱动到数据驱动\n- 经典算法介绍\n\n第三页：未来展望\n- 趋势与挑战\n\n支持标题+要点的形式，也可以只写标题。AI 会自动切分为结构化大纲。',
-        description: '格式示例：\n\n第一页：AI 的起源\n介绍人工智能概念的诞生，从1956年达特茅斯会议讲起。页面采用左文右图布局，左侧展示时间线，右侧配一张复古风格的计算机插画。\n\n第二页：机器学习的发展\n讲解从规则驱动到数据驱动的转变。使用深蓝色背景，中央放置算法对比图表，底部列出关键里程碑。\n\n每页可包含内容描述、排版布局、视觉风格等，用空行分隔各页。',
+        idea: '例如：给管理层讲清楚 Q2 增长与下一阶段投入重点',
+        document: '先用回形针挂上 PDF / Word / Markdown，再写一句这份材料要讲成什么。',
+        outline:
+          '按页粘贴大纲，例如：\n\n第一页：AI 的起源\n- 1956 年达特茅斯会议\n- 早期研究者的愿景\n\n第二页：机器学习的发展\n- 从规则驱动到数据驱动\n- 经典算法介绍\n\n第三页：未来展望\n- 趋势与挑战\n\n支持「标题 + 要点」，也可只写标题。',
+        description:
+          '按页粘贴描述，空行分页，例如：\n\n第一页：AI 的起源\n介绍人工智能概念的诞生，从 1956 年达特茅斯会议讲起。左文右图，左侧时间线，右侧复古计算机插画。\n\n第二页：机器学习的发展\n说明从规则驱动到数据驱动的转变。深蓝背景，中央算法对比图，底部关键里程碑。\n\n每页可写内容、版式与视觉要求。',
       },
       template: {
-        title: '选择风格模板',
+        title: '风格',
         useTextStyle: '使用文字描述风格',
+        imageMode: '画面',
+        textMode: '文字',
         multiMode: '每页独立模板',
         multiModeHint: '每页可使用不同模板，创建后在模板配置页逐页指定',
       },
@@ -84,13 +85,15 @@ const homeI18n = {
         selectFile: '选择参考文件',
         parsing: '解析中...',
         createProject: '创建新项目',
-        startBlank: '或从空白项目开始',
-        startBlankHint: '不生成大纲，自己添加或导入页面',
+        startBlank: '从空白页手动排',
+        startBlankHint: '跳过 AI 大纲，自己加页或导入',
+        freeInput: '自由写',
+        reportBuilder: '汇报表单',
       },
       renovation: {
-        uploadHint: '点击或拖拽上传 PDF / PPTX 文件',
-        formatHint: '支持 .pdf, .pptx, .ppt 格式（推荐上传 PDF）',
-        keepLayout: '保留原始排版布局',
+        uploadHint: '拖入或点选 PDF / PPTX',
+        formatHint: '推荐 PDF，兼容更稳',
+        keepLayout: '尽量保留原排版结构',
         onlyPdfPptx: '仅支持 PDF 和 PPTX 文件',
         uploadFile: '请先上传 PDF 或 PPTX 文件',
       },
@@ -128,8 +131,13 @@ const homeI18n = {
     },
     home: {
       title: 'DreamPPT',
-      subtitle: 'Vibe your slides like vibe coding',
-      tagline: 'AI-native PPT generator powered by nano banana pro',
+      subtitle: 'Turn one intent into a full deck',
+      support: 'Pick a path and start. You do not need a finished outline first.',
+      workspaceLabel: 'Workspace',
+      advancedLabel: 'Advanced',
+      shellBindTitle: 'Bind a visual shell',
+      shellNone: 'None',
+      shellExtract: 'Extract',
       features: {
         oneClick: 'One-click PPT generation',
         naturalEdit: 'Natural language editing',
@@ -137,33 +145,34 @@ const homeI18n = {
         export: 'Export to PPTX/PDF',
       },
       tabs: {
-        idea: 'From Idea',
-        document: 'From Documents',
-        style_shell: 'PPT Style Shell',
-        outline: 'From Outline',
-        description: 'From Description',
-        ppt_renovation: 'PPT Renovation',
+        idea: 'From intent',
+        document: 'From sources',
+        style_shell: 'Borrow a shell',
+        outline: 'Paste outline',
+        description: 'Paste page notes',
+        ppt_renovation: 'Rewrite a deck',
       },
       tabDescriptions: {
-        idea: 'Enter your idea, AI will generate a complete PPT for you',
-        document: 'Upload PDF / Word / Markdown materials and generate a PPT from them',
-        style_shell: 'Upload a PPT, remove text, keep visual shell as a style template',
-        outline: 'Have an outline? Paste it directly, AI will split it into a structured outline',
-        description: 'Have detailed descriptions? AI will parse and generate images directly, skipping the outline step',
-        ppt_renovation: 'Upload PDF/PPTX, reuse old content structure and regenerate slides (not the style-shell flow)',
+        idea: 'Generate a structured outline and page draft from a topic intent.',
+        document: 'Build a deck from uploaded materials and a topic intent.',
+        style_shell: 'Upload an existing deck and extract a text-free visual plate for later use.',
+        outline: 'Import an existing outline and continue editing.',
+        description: 'Proceed to image prep from per-page descriptions.',
+        ppt_renovation: 'Keep structure and facts; regenerate visuals in a new style.',
       },
       placeholders: {
-        idea: 'e.g., Generate a presentation about the history of AI',
-        outline: 'Paste your PPT outline...',
-        description: 'Paste your complete page descriptions...',
-      },
-      examples: {
-        outline: 'Format example:\n\nSlide 1: The Origins of AI\n- 1956 Dartmouth Conference\n- Vision of early researchers\n\nSlide 2: The Rise of Machine Learning\n- From rule-based to data-driven\n- Classic algorithms overview\n\nSlide 3: Future Outlook\n- Trends and challenges\n\nTitles with bullet points, or titles only. AI will split it into a structured outline.',
-        description: 'Format example:\n\nSlide 1: The Origins of AI\nIntroduce the birth of AI, starting from the 1956 Dartmouth Conference. Use a left-text right-image layout with a timeline on the left and a retro-style computer illustration on the right.\n\nSlide 2: The Rise of Machine Learning\nExplain the shift from rule-based to data-driven approaches. Dark blue background, algorithm comparison chart in the center, key milestones at the bottom.\n\nEach slide can include content, layout, and visual style. Separate slides with blank lines.',
+        idea: 'e.g. Brief leadership on Q2 growth and next-quarter bets',
+        document: 'Attach PDF / Word / Markdown with the paperclip, then write what the deck should cover.',
+        outline:
+          'Paste an outline by slide, e.g.\n\nSlide 1: Origins of AI\n- 1956 Dartmouth Conference\n- Early researchers’ vision\n\nSlide 2: Rise of machine learning\n- From rules to data\n- Classic algorithms\n\nSlide 3: Outlook\n- Trends and challenges\n\nTitles with bullets, or titles only.',
+        description:
+          'Paste per-slide notes, blank line between slides, e.g.\n\nSlide 1: Origins of AI\nIntroduce AI’s birth from the 1956 Dartmouth Conference. Left text, right image; timeline on the left, retro computer art on the right.\n\nSlide 2: Rise of machine learning\nExplain the shift from rules to data. Dark blue field, comparison chart center, milestones at the bottom.\n\nInclude content, layout, and visual notes per slide.',
       },
       template: {
-        title: 'Select Style Template',
+        title: 'Style',
         useTextStyle: 'Use text description for style',
+        imageMode: 'Image',
+        textMode: 'Text',
         multiMode: 'Per-page templates',
         multiModeHint: 'Each page can use a different template; assign them per page on the setup page after creation',
       },
@@ -171,13 +180,15 @@ const homeI18n = {
         selectFile: 'Select reference file',
         parsing: 'Parsing...',
         createProject: 'Create New Project',
-        startBlank: 'Or start from a blank project',
-        startBlankHint: 'Skip outline generation — add or import pages yourself',
+        startBlank: 'Start from blank pages',
+        startBlankHint: 'Skip AI outline — add or import pages yourself',
+        freeInput: 'Free write',
+        reportBuilder: 'Report form',
       },
       renovation: {
-        uploadHint: 'Click or drag to upload PDF / PPTX file',
-        formatHint: 'Supports .pdf, .pptx, .ppt formats (PDF recommended)',
-        keepLayout: 'Keep original layout',
+        uploadHint: 'Drop or choose a PDF / PPTX',
+        formatHint: 'PDF recommended for reliability',
+        keepLayout: 'Prefer keeping the original layout',
         onlyPdfPptx: 'Only PDF and PPTX files are supported',
         uploadFile: 'Please upload a PDF or PPTX file first',
       },
@@ -214,7 +225,6 @@ export const Home: React.FC = () => {
   const { show, ToastContainer } = useToast();
 
   const [activeTab, setActiveTab] = useState<CreationType>('idea');
-  const [styleShellSets, setStyleShellSets] = useState<StyleShellSet[]>([]);
   const [styleShellSetId, setStyleShellSetId] = useState<string>('');
   const [multiTemplateMode, setMultiTemplateMode] = useState(false);
   const [freeContent, setFreeContent] = useState('');
@@ -233,7 +243,6 @@ export const Home: React.FC = () => {
   const [selectedPresetTemplateId, setSelectedPresetTemplateId] = useState<string | null>(null);
   const [isMaterialModalOpen, setIsMaterialModalOpen] = useState(false);
   const [isMaterialCenterOpen, setIsMaterialCenterOpen] = useState(false);
-  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [userTemplates, setUserTemplates] = useState<UserTemplate[]>([]);
   const [referenceFiles, setReferenceFiles] = useState<ReferenceFile[]>([]);
@@ -281,29 +290,10 @@ export const Home: React.FC = () => {
     loadTemplates();
   }, []);
 
-  // 首次访问自动弹出帮助模态框
-  useEffect(() => {
-    const hasSeenHelp = localStorage.getItem('hasSeenHelpModal');
-    if (!hasSeenHelp) {
-      // 延迟500ms打开，让页面先渲染完成
-      const timer = setTimeout(() => {
-        setIsHelpModalOpen(true);
-        localStorage.setItem('hasSeenHelpModal', 'true');
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, []);
-
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     const fromQuery = searchParams.get('style_shell_set_id');
     if (fromQuery) setStyleShellSetId(fromQuery);
-    listStyleShells()
-      .then((res) => {
-        const confirmed = (res.data?.sets || []).filter((s) => s.status === 'confirmed');
-        setStyleShellSets(confirmed);
-      })
-      .catch(() => setStyleShellSets([]));
   }, [searchParams]);
 
   useEffect(() => {
@@ -562,71 +552,37 @@ export const Home: React.FC = () => {
       label: t('home.tabs.idea'),
       placeholder: t('home.placeholders.idea'),
       description: t('home.tabDescriptions.idea'),
-      example: null as string | null,
     },
     document: {
       icon: <FileStack size={18} />,
       label: t('home.tabs.document'),
-      placeholder: t('home.placeholders.idea'),
+      placeholder: t('home.placeholders.document'),
       description: t('home.tabDescriptions.document'),
-      example: null as string | null,
     },
     style_shell: {
       icon: <Layers size={18} />,
       label: t('home.tabs.style_shell'),
       placeholder: '',
       description: t('home.tabDescriptions.style_shell'),
-      example: null as string | null,
     },
     outline: {
       icon: <FileText size={18} />,
       label: t('home.tabs.outline'),
       placeholder: t('home.placeholders.outline'),
       description: t('home.tabDescriptions.outline'),
-      example: t('home.examples.outline'),
     },
     description: {
       icon: <FileEdit size={18} />,
       label: t('home.tabs.description'),
       placeholder: t('home.placeholders.description'),
       description: t('home.tabDescriptions.description'),
-      example: t('home.examples.description'),
     },
     ppt_renovation: {
       icon: <RefreshCw size={18} />,
       label: t('home.tabs.ppt_renovation'),
       placeholder: '',
       description: t('home.tabDescriptions.ppt_renovation'),
-      example: null as string | null,
     },
-  };
-
-  const handleTemplateSelect = async (templateFile: File | null, templateId?: string) => {
-    // 总是设置文件（如果提供）
-    if (templateFile) {
-      setSelectedTemplate(templateFile);
-    }
-    
-    // 处理模板 ID
-    if (templateId) {
-      // 判断是用户模板还是预设模板
-      // 预设模板 ID 通常是 '1', '2', '3' 等短字符串
-      // 用户模板 ID 通常较长（UUID 格式）
-      if (templateId.length <= 3 && /^\d+$/.test(templateId)) {
-        // 预设模板
-        setSelectedPresetTemplateId(templateId);
-        setSelectedTemplateId(null);
-      } else {
-        // 用户模板
-        setSelectedTemplateId(templateId);
-        setSelectedPresetTemplateId(null);
-      }
-    } else {
-      // 如果没有 templateId，可能是直接上传的文件
-      // 清空所有选择状态
-      setSelectedTemplateId(null);
-      setSelectedPresetTemplateId(null);
-    }
   };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -841,428 +797,358 @@ export const Home: React.FC = () => {
   };
 
   return (
-    <div className="banana-wash relative min-h-screen overflow-hidden">
-      {!isDesktop && (
-        <AppHeader
-          onMaterialGenerate={handleOpenMaterialModal}
-          onMaterialCenter={() => setIsMaterialCenterOpen(true)}
-          onHelp={() => setIsHelpModalOpen(true)}
-        />
-      )}
+    <div className="dream-home relative min-h-screen overflow-hidden">
+      {!isDesktop && <AppHeader />}
 
-      <main className="relative mx-auto max-w-5xl px-3 py-8 md:px-4 md:py-12">
-        <div className="mb-8 space-y-4 text-center md:mb-12 md:space-y-5">
-          <Badge variant="secondary" className="mx-auto gap-1.5 px-3 py-1">
-            <Sparkles className="size-3.5 text-banana-600" />
-            {t('home.tagline')}
-          </Badge>
+      <main className="relative mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12 lg:py-16">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.28fr)] lg:gap-14">
+          {/* Left rail: brand + paths */}
+          <aside className="lg:sticky lg:top-8 lg:self-start">
+            <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground">
+              DreamPPT
+            </p>
+            <h1 className="mt-4 font-heading text-[clamp(2.4rem,5.5vw,3.75rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
+              {t('home.title')}
+            </h1>
+            <p className="mt-5 max-w-md text-lg leading-snug text-foreground/80 md:text-xl">
+              {t('home.subtitle')}
+            </p>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              {t('home.support')}
+            </p>
 
-          <h1 className="font-heading text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
-            {t('home.title')}
-          </h1>
-          <p className="mx-auto max-w-xl text-base text-muted-foreground md:text-lg">
-            {t('home.subtitle')}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            {[
-              t('home.features.oneClick'),
-              t('home.features.naturalEdit'),
-              t('home.features.regionEdit'),
-              t('home.features.export'),
-            ].map((label) => (
-              <Badge key={label} variant="outline">
-                {label}
-              </Badge>
-            ))}
-          </div>
-        </div>
-
-        <UiCard className="overflow-hidden">
-          <CardHeader className="border-b border-border/60 pb-4">
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) => {
-                if (typeof value === 'string') setActiveTab(value as CreationType);
-              }}
-              className="w-full gap-3"
-            >
-              <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 p-1 sm:flex-nowrap">
-                {primaryTabs.map((type) => (
-                  <TabsTab key={type} value={type} className="flex-1 gap-1.5 px-2.5 sm:px-3">
-                    {tabConfig[type].icon}
-                    <span className="truncate text-xs sm:text-sm">{tabConfig[type].label}</span>
-                  </TabsTab>
-                ))}
-              </TabsList>
-              <div className="flex flex-wrap gap-1">
-                {advancedTabs.map((type) => (
-                  <UiButton
+            <nav className="mt-10 space-y-1" aria-label={t('home.workspaceLabel')}>
+              {primaryTabs.map((type, index) => {
+                const active = activeTab === type;
+                return (
+                  <button
                     key={type}
-                    size="xs"
-                    variant={activeTab === type ? 'secondary' : 'ghost'}
+                    type="button"
                     onClick={() => setActiveTab(type)}
+                    className={`group flex w-full items-start gap-3 rounded-none border-l-2 px-3 py-3 text-left transition-colors ${
+                      active
+                        ? 'border-l-banana bg-foreground/[0.04] text-foreground'
+                        : 'border-l-transparent text-muted-foreground hover:border-l-border hover:bg-foreground/[0.03] hover:text-foreground'
+                    }`}
                   >
-                    {tabConfig[type].label}
-                  </UiButton>
-                ))}
-              </div>
-            </Tabs>
-            <CardDescription className="pt-1">{tabConfig[activeTab].description}</CardDescription>
-          </CardHeader>
-          <CardPanel className="space-y-5 pt-6">
-          {activeTab === 'style_shell' ? (
-            <Alert variant="info" className="mb-2">
-              <AlertTitle>借壳不借文</AlertTitle>
-              <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <span>上传现成 PPT，去掉文字留下背景与 Logo，确认后可在一句话/文档生成时选用。</span>
-                <UiButton onClick={() => navigate('/style-shells')}>
-                  <Layers />
-                  打开风格模板页
-                </UiButton>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+                    <span className={`mt-0.5 font-mono text-[11px] tracking-wider ${active ? 'text-banana' : 'text-muted-foreground/70'}`}>
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium md:text-[15px]">
+                      <span className={active ? 'text-banana' : 'opacity-60'}>{tabConfig[type].icon}</span>
+                      {tabConfig[type].label}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
 
-          {/* 输入区 - 带工具栏 */}
-          {activeTab !== 'style_shell' && (
-          <div className="mb-2">
-            {activeTab === 'ppt_renovation' ? (
-              /* PPT 翻新：文件上传区 */
-              <div className="space-y-4">
-                <div
-                  className="border-2 border-dashed border-gray-300 dark:border-border-primary rounded-xl p-8 text-center cursor-pointer hover:border-banana-400 dark:hover:border-banana transition-colors duration-200"
-                  onClick={() => renovationFileInputRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const file = e.dataTransfer.files[0];
-                    if (file && (file.name.toLowerCase().endsWith('.pdf') || file.name.toLowerCase().endsWith('.pptx') || file.name.toLowerCase().endsWith('.ppt'))) {
-                      setRenovationFile(file);
-                      const ext = file.name.split('.').pop()?.toLowerCase();
-                      if (ext === 'ppt' || ext === 'pptx') {
-                        show({ message: t('home.messages.pptTip'), type: 'info' });
-                      }
-                    } else {
-                      show({ message: t('home.renovation.onlyPdfPptx'), type: 'error' });
-                    }
-                  }}
-                >
-                  {renovationFile ? (
-                    <div className="flex items-center justify-center gap-3">
-                      <FileText size={24} className="text-banana-600 dark:text-banana" />
-                      <div className="text-left">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">{renovationFile.name}</p>
-                        <p className="text-xs text-gray-500 dark:text-foreground-tertiary">{(renovationFile.size / 1024 / 1024).toFixed(1)} MB</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setRenovationFile(null); }}
-                        className="ml-2 text-gray-400 hover:text-red-500 transition-colors"
+            <div className="mt-8 border-t border-border/70 pt-5">
+              <p className="mb-2 px-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                {t('home.advancedLabel')}
+              </p>
+              <nav className="space-y-1" aria-label={t('home.advancedLabel')}>
+                {advancedTabs.map((type, index) => {
+                  const active = activeTab === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setActiveTab(type)}
+                      className={`group flex w-full items-center gap-3 rounded-none border-l-2 px-3 py-3 text-left transition-colors ${
+                        active
+                          ? 'border-l-banana bg-foreground/[0.04] text-foreground'
+                          : 'border-l-transparent text-muted-foreground hover:border-l-border hover:bg-foreground/[0.03] hover:text-foreground'
+                      }`}
+                    >
+                      <span className={`font-mono text-[11px] tracking-wider ${active ? 'text-banana' : 'text-muted-foreground/70'}`}>
+                        {String(primaryTabs.length + index + 1).padStart(2, '0')}
+                      </span>
+                      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium md:text-[15px]">
+                        <span className={active ? 'text-banana' : 'opacity-60'}>{tabConfig[type].icon}</span>
+                        {tabConfig[type].label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </aside>
+
+          {/* Right: workspace */}
+          <section className="dream-workspace min-w-0 border border-border/80 bg-card/50 p-5 backdrop-blur-sm md:p-7">
+            <div className="mb-5 border-b border-border/60 pb-4">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                {t('home.workspaceLabel')}
+              </p>
+              <h2 className="mt-1 font-heading text-xl font-semibold tracking-tight text-foreground md:text-2xl">
+                {tabConfig[activeTab].label}
+              </h2>
+            </div>
+
+            {activeTab === 'style_shell' ? (
+              <div className="space-y-5">
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {t('home.tabDescriptions.style_shell')}
+                </p>
+                <UiButton size="lg" onClick={() => navigate('/style-shells')} className="gap-2">
+                  <Layers />
+                  {t('home.shellExtract')}
+                  <ArrowRight className="opacity-70" />
+                </UiButton>
+              </div>
+            ) : null}
+
+            {activeTab !== 'style_shell' && (
+              <div className="space-y-5">
+                {activeTab === 'ppt_renovation' ? (
+                  <div className="space-y-4">
+                    <div
+                      className="cursor-pointer border border-dashed border-border bg-background/40 px-6 py-10 text-center transition-colors hover:border-banana/60 hover:bg-background/70"
+                      onClick={() => renovationFileInputRef.current?.click()}
+                      onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const file = e.dataTransfer.files[0];
+                        if (file && (file.name.toLowerCase().endsWith('.pdf') || file.name.toLowerCase().endsWith('.pptx') || file.name.toLowerCase().endsWith('.ppt'))) {
+                          setRenovationFile(file);
+                          const ext = file.name.split('.').pop()?.toLowerCase();
+                          if (ext === 'ppt' || ext === 'pptx') {
+                            show({ message: t('home.messages.pptTip'), type: 'info' });
+                          }
+                        } else {
+                          show({ message: t('home.renovation.onlyPdfPptx'), type: 'error' });
+                        }
+                      }}
+                    >
+                      {renovationFile ? (
+                        <div className="flex items-center justify-center gap-3">
+                          <FileText size={22} className="text-banana" />
+                          <div className="text-left">
+                            <p className="text-sm font-medium text-foreground">{renovationFile.name}</p>
+                            <p className="text-xs text-muted-foreground">{(renovationFile.size / 1024 / 1024).toFixed(1)} MB</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setRenovationFile(null); }}
+                            className="ml-2 text-muted-foreground transition-colors hover:text-destructive"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <Upload size={28} className="mx-auto text-muted-foreground" />
+                          <p className="text-sm text-foreground/80">{t('home.renovation.uploadHint')}</p>
+                          <p className="text-xs text-muted-foreground">{t('home.renovation.formatHint')}</p>
+                        </div>
+                      )}
+                    </div>
+                    <input
+                      ref={renovationFileInputRef}
+                      type="file"
+                      accept=".pdf,.pptx,.ppt"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setRenovationFile(file);
+                          const ext = file.name.split('.').pop()?.toLowerCase();
+                          if (ext === 'ppt' || ext === 'pptx') {
+                            show({ message: t('home.messages.pptTip'), type: 'info' });
+                          }
+                        }
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex cursor-pointer items-center gap-2 group">
+                        <span className="text-sm text-muted-foreground transition-colors group-hover:text-foreground">
+                          {t('home.renovation.keepLayout')}
+                        </span>
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            checked={keepLayout}
+                            onChange={(e) => setKeepLayout(e.target.checked)}
+                            className="peer sr-only"
+                          />
+                          <div className="h-6 w-11 rounded-full bg-muted after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-border after:bg-background after:transition-all after:content-[''] peer-checked:bg-banana peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-banana/30 rtl:peer-checked:after:-translate-x-full" />
+                        </div>
+                      </label>
+                      <Button
+                        size="sm"
+                        onClick={handleSubmit}
+                        loading={isSubmitting || isGlobalLoading}
+                        disabled={!renovationFile}
                       >
-                        <X size={16} />
-                      </button>
+                        {t('common.next')}
+                      </Button>
                     </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Upload size={32} className="mx-auto text-gray-400 dark:text-foreground-tertiary" />
-                      <p className="text-sm text-gray-600 dark:text-foreground-secondary">{t('home.renovation.uploadHint')}</p>
-                      <p className="text-xs text-gray-400 dark:text-foreground-tertiary">{t('home.renovation.formatHint')}</p>
-                    </div>
-                  )}
-                </div>
-                <input
-                  ref={renovationFileInputRef}
-                  type="file"
-                  accept=".pdf,.pptx,.ppt"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setRenovationFile(file);
-                      const ext = file.name.split('.').pop()?.toLowerCase();
-                      if (ext === 'ppt' || ext === 'pptx') {
-                        show({ message: t('home.messages.pptTip'), type: 'info' });
+                  </div>
+                ) : (
+                  <>
+                    {activeTab === 'idea' && (
+                      <div className="mb-1 flex gap-1 border-b border-border/50">
+                        {[false, true].map((report) => (
+                          <button
+                            type="button"
+                            key={String(report)}
+                            aria-pressed={reportMode === report}
+                            disabled={isSubmitting || isGlobalLoading}
+                            onClick={() => setReportMode(report)}
+                            className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${
+                              reportMode === report
+                                ? 'border-banana text-foreground'
+                                : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            {report ? t('home.actions.reportBuilder') : t('home.actions.freeInput')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {structured && (
+                      <ReportForm
+                        fields={reportFields}
+                        zh={!!i18n.language?.startsWith('zh')}
+                        disabled={isSubmitting || isGlobalLoading}
+                        onChange={(fields) => {
+                          setReportFields(fields);
+                          if (!reportEdited) setReportPrompt(buildReportPrompt(fields, !!i18n.language?.startsWith('zh')));
+                        }}
+                        onRebuild={() => {
+                          setReportEdited(false);
+                          setReportPrompt(buildReportPrompt(reportFields, !!i18n.language?.startsWith('zh')));
+                        }}
+                      />
+                    )}
+                    <MarkdownTextarea
+                      ref={textareaRef}
+                      placeholder={tabConfig[activeTab].placeholder}
+                      value={content}
+                      onChange={setContent}
+                      onPaste={handlePaste}
+                      onFiles={handleImageFiles}
+                      onDocumentFiles={handleDocumentFiles}
+                      onSelectFromLibrary={() => setIsMaterialSelectorOpen(true)}
+                      rows={activeTab === 'idea' ? 5 : 9}
+                      className="border border-border bg-background/60 text-sm transition-colors focus-within:border-banana/70 md:text-base"
+                      toolbarLeft={
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={handlePaperclipClick}
+                            className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 touch-manipulation"
+                            title={t('home.actions.selectFile')}
+                          >
+                            <Paperclip size={18} />
+                          </button>
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() => setIsAspectRatioOpen(!isAspectRatioOpen)}
+                              className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              title={i18n.language?.startsWith('zh') ? '画面比例' : 'Aspect Ratio'}
+                            >
+                              <span>{aspectRatio}</span>
+                              <ChevronDown size={12} className={`transition-transform ${isAspectRatioOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                            {isAspectRatioOpen && (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setIsAspectRatioOpen(false)} />
+                                <div className="absolute bottom-full left-0 z-50 mb-1 min-w-[80px] border border-border bg-popover py-1 shadow-md">
+                                  {ASPECT_RATIO_OPTIONS.map((opt) => (
+                                    <button
+                                      key={opt.value}
+                                      onClick={() => { setAspectRatio(opt.value); setIsAspectRatioOpen(false); }}
+                                      className={`w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted ${
+                                        aspectRatio === opt.value ? 'font-semibold text-banana' : 'text-foreground'
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       }
-                    }
-                    e.target.value = '';
-                  }}
+                      toolbarRight={
+                        <Button
+                          size="sm"
+                          onClick={handleSubmit}
+                          loading={isSubmitting || isGlobalLoading}
+                          disabled={
+                            !content.trim() || (structured && !reportFields.topic.trim()) ||
+                            isUploadingImage ||
+                            referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')
+                          }
+                        >
+                          {referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')
+                            ? t('home.actions.parsing')
+                            : t('common.next')}
+                        </Button>
+                      }
+                    />
+                  </>
+                )}
+
+                <div className="flex justify-start">
+                  <button
+                    type="button"
+                    onClick={handleCreateBlank}
+                    disabled={isSubmitting || isGlobalLoading}
+                    title={t('home.actions.startBlankHint')}
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-banana disabled:cursor-not-allowed disabled:opacity-50 md:text-sm touch-manipulation"
+                  >
+                    <FilePlus size={14} className="flex-shrink-0" />
+                    <span>{t('home.actions.startBlank')}</span>
+                    <ArrowRight size={14} className="flex-shrink-0" />
+                  </button>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md"
+                  onChange={handleFileSelect}
                   className="hidden"
                 />
 
-                {/* 保留布局 toggle */}
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 cursor-pointer group">
-                    <span className="text-sm text-gray-600 dark:text-foreground-tertiary group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                      {t('home.renovation.keepLayout')}
-                    </span>
-                    <div className="relative">
-                      <input
-                        type="checkbox"
-                        checked={keepLayout}
-                        onChange={(e) => setKeepLayout(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 dark:bg-background-hover peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-banana-300 dark:peer-focus:ring-banana/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white dark:after:bg-foreground-secondary after:border-gray-300 dark:after:border-border-hover after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-banana"></div>
-                    </div>
-                  </label>
-                  <Button
-                    size="sm"
-                    onClick={handleSubmit}
-                    loading={isSubmitting || isGlobalLoading}
-                    disabled={!renovationFile}
-                    className="shadow-sm dark:shadow-background-primary/30 text-xs md:text-sm px-3 md:px-4"
-                  >
-                    {t('common.next')}
-                  </Button>
-                </div>
+                <ReferenceFileList
+                  files={referenceFiles}
+                  onFileClick={setPreviewFileId}
+                  onFileDelete={handleFileRemove}
+                  onFileStatusChange={handleFileStatusChange}
+                  deleteMode="remove"
+                  showToast={show}
+                />
               </div>
-            ) : (
-            <>
-            {activeTab === 'idea' && <div className="flex gap-2 mb-4">
-              {[false, true].map(report => <button type="button" key={String(report)} aria-pressed={reportMode === report}
-                disabled={isSubmitting || isGlobalLoading} onClick={() => setReportMode(report)}
-                className={`px-3 py-2 rounded-lg text-sm ${reportMode === report ? 'bg-banana-100 text-gray-900' : 'text-gray-500'}`}>
-                {report ? (i18n.language?.startsWith('zh') ? '日常汇报' : 'Report builder') : (i18n.language?.startsWith('zh') ? '自由输入' : 'Free input')}
-              </button>)}
-            </div>}
-            {structured && <ReportForm fields={reportFields} zh={!!i18n.language?.startsWith('zh')} disabled={isSubmitting || isGlobalLoading}
-              onChange={fields => { setReportFields(fields); if (!reportEdited) setReportPrompt(buildReportPrompt(fields, !!i18n.language?.startsWith('zh'))); }}
-              onRebuild={() => { setReportEdited(false); setReportPrompt(buildReportPrompt(reportFields, !!i18n.language?.startsWith('zh'))); }} />}
-            <MarkdownTextarea
-              ref={textareaRef}
-              placeholder={tabConfig[activeTab].placeholder}
-              value={content}
-              onChange={setContent}
-              onPaste={handlePaste}
-              onFiles={handleImageFiles}
-              onDocumentFiles={handleDocumentFiles}
-              onSelectFromLibrary={() => setIsMaterialSelectorOpen(true)}
-              rows={activeTab === 'idea' ? 4 : 8}
-              className="text-sm md:text-base border-2 border-gray-200 dark:border-border-primary dark:bg-background-tertiary dark:text-white focus-within:border-banana-400 dark:focus-within:border-banana transition-colors duration-200"
-              toolbarLeft={
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={handlePaperclipClick}
-                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:text-foreground-tertiary dark:hover:text-foreground-secondary dark:hover:bg-background-hover rounded transition-colors active:scale-95 touch-manipulation"
-                    title={t('home.actions.selectFile')}
-                  >
-                    <Paperclip size={18} />
-                  </button>
-                  {/* 画面比例选择 */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setIsAspectRatioOpen(!isAspectRatioOpen)}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:text-foreground-tertiary dark:hover:text-foreground-secondary dark:hover:bg-background-hover rounded transition-colors"
-                      title={i18n.language?.startsWith('zh') ? '画面比例' : 'Aspect Ratio'}
-                    >
-                      <span>{aspectRatio}</span>
-                      <ChevronDown size={12} className={`transition-transform ${isAspectRatioOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {isAspectRatioOpen && (
-                      <>
-                        <div className="fixed inset-0 z-40" onClick={() => setIsAspectRatioOpen(false)} />
-                        <div className="absolute left-0 bottom-full mb-1 z-50 bg-white dark:bg-background-elevated border border-gray-200 dark:border-border-primary rounded-lg shadow-lg dark:shadow-none py-1 min-w-[80px]">
-                          {ASPECT_RATIO_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.value}
-                              onClick={() => { setAspectRatio(opt.value); setIsAspectRatioOpen(false); }}
-                              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-100 dark:hover:bg-background-hover transition-colors ${aspectRatio === opt.value ? 'text-banana font-semibold' : 'text-gray-700 dark:text-foreground-secondary'}`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              }
-              toolbarRight={
-                <Button
-                  size="sm"
-                  onClick={handleSubmit}
-                  loading={isSubmitting || isGlobalLoading}
-                  disabled={
-                    !content.trim() || (structured && !reportFields.topic.trim()) ||
-                    isUploadingImage ||
-                    referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')
-                  }
-                  className="shadow-sm dark:shadow-background-primary/30 text-xs md:text-sm px-3 md:px-4"
-                >
-                  {referenceFiles.some(f => f.parse_status === 'pending' || f.parse_status === 'parsing')
-                    ? t('home.actions.parsing')
-                    : t('common.next')}
-                </Button>
-              }
-            />
-            </>
             )}
-          </div>
-          )}
-
-          {activeTab !== 'style_shell' && (
-          <>
-          {/* 空白项目入口：跳过 AI 生成，直接进入大纲页手动添加/导入 */}
-          <div className="flex justify-center mb-4">
-            <button
-              type="button"
-              onClick={handleCreateBlank}
-              disabled={isSubmitting || isGlobalLoading}
-              title={t('home.actions.startBlankHint')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs md:text-sm text-gray-500 dark:text-foreground-tertiary hover:text-banana-600 dark:hover:text-banana hover:bg-banana-50 dark:hover:bg-background-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors touch-manipulation"
-            >
-              <FilePlus size={14} className="flex-shrink-0" />
-              <span>{t('home.actions.startBlank')}</span>
-              <ArrowRight size={14} className="flex-shrink-0" />
-            </button>
-          </div>
-
-          {/* 隐藏的文件输入 */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
-
-          <ReferenceFileList
-            files={referenceFiles}
-            onFileClick={setPreviewFileId}
-            onFileDelete={handleFileRemove}
-            onFileStatusChange={handleFileStatusChange}
-            deleteMode="remove"
-            className="mb-4"
-            showToast={show}
-          />
-
-          {/* 已确认的 PPT 风格壳（借壳不借文） */}
-          <div className="mb-4 pt-4 border-t border-gray-100 dark:border-border-primary">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <div className="flex items-center gap-2">
-                <Layers size={18} className="text-orange-600 dark:text-banana flex-shrink-0" />
-                <h3 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
-                  使用 PPT 风格模板
-                </h3>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/style-shells')}>
-                提取新模板
-              </Button>
-            </div>
-            <select
-              className="w-full h-10 px-3 rounded-lg border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary text-sm"
-              value={styleShellSetId}
-              onChange={(e) => setStyleShellSetId(e.target.value)}
-            >
-              <option value="">不使用（默认模板/文字风格）</option>
-              {styleShellSets.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}（{s.page_count} 页）
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-foreground-secondary mt-1">
-              与「PPT 翻新」不同：这里只借视觉壳，不借旧文案。
-            </p>
-          </div>
-
-          {/* 模板选择 */}
-          <div className="mb-6 md:mb-8 pt-4 border-t border-gray-100 dark:border-border-primary">
-            <div className="flex items-center justify-between mb-3 md:mb-4">
-              <div className="flex items-center gap-2">
-                <Palette size={18} className="text-orange-600 dark:text-banana flex-shrink-0" />
-                <h3 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
-                  {t('home.template.title')}
-                </h3>
-              </div>
-              {/* 无模板图模式开关 */}
-              <label className="flex items-center gap-2 cursor-pointer group">
-                <span className="text-sm text-gray-600 dark:text-foreground-tertiary group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                  {t('home.template.useTextStyle')}
-                </span>
-                <div className="relative">
-                  <input
-                    type="checkbox"
-                    checked={useTemplateStyle}
-                    onChange={(e) => {
-                      setUseTemplateStyle(e.target.checked);
-                      // 切换到无模板图模式时，清空模板选择
-                      if (e.target.checked) {
-                        setSelectedTemplate(null);
-                        setSelectedTemplateId(null);
-                        setSelectedPresetTemplateId(null);
-                      }
-                      // 不再清空风格描述，允许用户保留已输入的内容
-                    }}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 dark:bg-background-hover peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-banana-300 dark:peer-focus:ring-banana/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white dark:after:bg-foreground-secondary after:border-gray-300 dark:after:border-border-hover after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-banana"></div>
-                </div>
-              </label>
-            </div>
-            
-            {/* 每页独立模板开关 */}
-            <label className="flex items-center gap-2 cursor-pointer group mb-3" title={t('home.template.multiModeHint')}>
-              <input
-                type="checkbox"
-                checked={multiTemplateMode}
-                onChange={(e) => setMultiTemplateMode(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-banana-500 focus:ring-banana-400"
-              />
-              <span className="text-sm text-gray-600 dark:text-foreground-tertiary group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                {t('home.template.multiMode')}
-              </span>
-              <span className="text-xs text-gray-400">{t('home.template.multiModeHint')}</span>
-            </label>
-
-            {/* 根据模式显示不同的内容 */}
-            {useTemplateStyle ? (
-              <TextStyleSelector
-                value={templateStyle}
-                onChange={setTemplateStyle}
-                onToast={show}
-                sourceContent={content}
-              />
-            ) : (
-              <TemplateSelector
-                onSelect={handleTemplateSelect}
-                selectedTemplateId={selectedTemplateId}
-                selectedPresetTemplateId={selectedPresetTemplateId}
-                showUpload={true} // 在主页上传的模板保存到用户模板库
-                projectId={currentProjectId}
-              />
-            )}
-          </div>
-          </>
-          )}
-
-          </CardPanel>
-        </UiCard>
+          </section>
+        </div>
       </main>
       <ToastContainer />
-      {/* 素材生成模态 - 在主页始终生成全局素材 */}
       <MaterialGeneratorModal
         projectId={null}
         isOpen={isMaterialModalOpen}
         onClose={() => setIsMaterialModalOpen(false)}
       />
-      {/* 素材中心模态 */}
       <MaterialCenterModal
         isOpen={isMaterialCenterOpen}
         onClose={() => setIsMaterialCenterOpen(false)}
       />
-      {/* 从素材库选择插入到文本框 */}
       <MaterialSelector
         isOpen={isMaterialSelectorOpen}
         onClose={() => setIsMaterialSelectorOpen(false)}
         onSelect={handleMaterialSelect}
         multiple
       />
-      {/* 参考文件选择器 */}
-      {/* 在 Home 页面，始终查询全局文件，因为此时还没有项目 */}
       <ReferenceFileSelector
         projectId={null}
         isOpen={isFileSelectorOpen}
@@ -1271,15 +1157,9 @@ export const Home: React.FC = () => {
         multiple={true}
         initialSelectedIds={selectedFileIds}
       />
-      
       <FilePreviewModal fileId={previewFileId} onClose={() => setPreviewFileId(null)} />
-      {/* 帮助模态框 */}
-      <HelpModal
-        isOpen={isHelpModalOpen}
-        onClose={() => setIsHelpModalOpen(false)}
-      />
-      {/* Footer */}
       <Footer />
     </div>
   );
 };
+

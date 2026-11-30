@@ -53,6 +53,8 @@ interface TemplateSelectorProps {
   selectedPresetTemplateId?: string | null;
   showUpload?: boolean;
   projectId?: string | null;
+  /** gallery = thumbnail grid; minimal = name list (home) */
+  variant?: 'gallery' | 'minimal';
 }
 
 export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
@@ -61,6 +63,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
   selectedPresetTemplateId,
   showUpload = true,
   projectId,
+  variant = 'gallery',
 }) => {
   const t = useT(templateI18n);
   const [userTemplates, setUserTemplates] = useState<UserTemplate[]>([]);
@@ -178,6 +181,112 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
       setDeletingTemplateId(null);
     }
   };
+
+  if (variant === 'minimal') {
+    const selectedName =
+      presetTemplates.find((p) => p.id === selectedPresetTemplateId)?.nameKey
+        ? t(presetTemplates.find((p) => p.id === selectedPresetTemplateId)!.nameKey)
+        : userTemplates.find((u) => u.template_id === selectedTemplateId)?.name || null;
+
+    return (
+      <>
+        <div className="space-y-3">
+          <ul className="divide-y divide-border/50 border-y border-border/50">
+            {presetTemplates.map((template) => {
+              const active = selectedPresetTemplateId === template.id;
+              return (
+                <li key={template.id}>
+                  <button
+                    type="button"
+                    onClick={() => template.preview && handleSelectPresetTemplate(template.id, template.preview)}
+                    className={`flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm transition-colors ${
+                      active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <span>{t(template.nameKey)}</span>
+                    {active ? (
+                      <span className="font-mono text-[10px] tracking-wider text-banana">ON</span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+            {userTemplates.map((template) => {
+              const active = selectedTemplateId === template.template_id;
+              return (
+                <li key={template.template_id}>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectUserTemplate(template)}
+                      className={`flex min-w-0 flex-1 items-center justify-between gap-3 py-2.5 text-left text-sm transition-colors ${
+                        active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <span className="truncate">{template.name || t('template.myTemplates')}</span>
+                      {active ? (
+                        <span className="font-mono text-[10px] tracking-wider text-banana">ON</span>
+                      ) : null}
+                    </button>
+                    {!active ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteUserTemplate(template, e)}
+                        disabled={deletingTemplateId === template.template_id}
+                        className="shrink-0 py-2 text-xs text-muted-foreground/70 hover:text-destructive"
+                        aria-label={t('template.deleteTemplate')}
+                      >
+                        <X size={12} />
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {selectedName ? (
+            <p className="text-xs text-muted-foreground">
+              {t('template.templateSelected')} · {selectedName}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <label className="cursor-pointer text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
+              {t('template.uploadTemplate')}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleTemplateUpload}
+                className="hidden"
+                disabled={isLoadingTemplates}
+              />
+            </label>
+            {projectId ? (
+              <button
+                type="button"
+                onClick={() => setIsMaterialSelectorOpen(true)}
+                className="text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+              >
+                {t('template.selectFromMaterials')}
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <ToastContainer />
+        {projectId && (
+          <MaterialSelector
+            projectId={projectId}
+            isOpen={isMaterialSelectorOpen}
+            onClose={() => setIsMaterialSelectorOpen(false)}
+            onSelect={handleSelectMaterials}
+            multiple={false}
+            showSaveAsTemplateOption={true}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <>
