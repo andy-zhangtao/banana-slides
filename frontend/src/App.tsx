@@ -8,13 +8,18 @@ import { DetailEditor } from './pages/DetailEditor';
 import { TemplateSetupPage } from './pages/TemplateSetupPage';
 import { SlidePreview } from './pages/SlidePreview';
 import { SettingsPage } from './pages/Settings';
+import { AuthPage } from './pages/AuthPage';
+import { BillingPage } from './pages/BillingPage';
+import { StyleShellPage } from './pages/StyleShellPage';
 import { useProjectStore } from './store/useProjectStore';
+import { useAuthStore } from './store/useAuthStore';
 import { useToast, AccessCodeGuard, DesktopTitleBar, UpdateChecker } from './components/shared';
 import { getDesktopTopInset } from './components/shared/UpdateChecker';
 import { isDesktop } from '@/utils';
 
 function App() {
   const { currentProject, syncProject, error, setError } = useProjectStore();
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
   const { show, ToastContainer } = useToast();
 
   // 恢复项目状态
@@ -24,6 +29,10 @@ function App() {
       syncProject();
     }
   }, [currentProject, syncProject]);
+
+  useEffect(() => {
+    hydrateAuth();
+  }, [hydrateAuth]);
 
   // 显示全局错误
   useEffect(() => {
@@ -49,6 +58,9 @@ function App() {
                   <Route path="/landing" element={<Landing />} />
                   <Route path="/history" element={<History />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/auth" element={<AuthPage />} />
+                  <Route path="/billing" element={<BillingPage />} />
+                  <Route path="/style-shells" element={<StyleShellPage />} />
                   <Route path="/project/:projectId/outline" element={<OutlineEditor />} />
                   <Route path="/project/:projectId/detail" element={<DetailEditor />} />
                   <Route path="/project/:projectId/template-setup" element={<TemplateSetupPage />} />

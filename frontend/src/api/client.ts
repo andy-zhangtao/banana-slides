@@ -110,6 +110,16 @@ apiClient.interceptors.request.use(
       config.headers['X-Access-Code'] = accessCode;
     }
 
+    // Bearer token for account / billing / style-shell when logged in
+    try {
+      const authToken = localStorage.getItem('banana-auth-token');
+      if (authToken && config.headers && !config.headers['Authorization']) {
+        config.headers['Authorization'] = `Bearer ${authToken}`;
+      }
+    } catch {
+      /* ignore */
+    }
+
     // 让后端按界面语言返回用户可见的错误文案（如后台任务被中断/卡住）
     if (config.headers && !config.headers['Accept-Language']) {
       config.headers['Accept-Language'] = i18n.language || 'zh';

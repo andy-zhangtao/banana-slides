@@ -39,6 +39,8 @@ export const createProject = async (data: CreateProjectRequest): Promise<ApiResp
     description_text: data.description_text,
     template_style: data.template_style,
     image_aspect_ratio: data.image_aspect_ratio,
+    style_shell_set_id: data.style_shell_set_id,
+    style_shell_mode: data.style_shell_mode,
   });
   return response.data;
 };

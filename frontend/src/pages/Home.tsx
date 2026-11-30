@@ -3,12 +3,14 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Sparkles, FileText, FileEdit, ImagePlus, Paperclip, Palette, Lightbulb, Search, Settings, FolderOpen, HelpCircle, Sun, Moon, Globe, Monitor, ChevronDown, Upload, RefreshCw, FilePlus, ArrowRight, X } from 'lucide-react';
+import { Sparkles, FileText, FileEdit, ImagePlus, Paperclip, Palette, Lightbulb, Search, Settings, FolderOpen, HelpCircle, Sun, Moon, Globe, Monitor, ChevronDown, Upload, RefreshCw, FilePlus, ArrowRight, X, Layers, UserRound, CreditCard, LogOut } from 'lucide-react';
 import { Button, Card, useToast, MaterialGeneratorModal, MaterialCenterModal, MaterialSelector, ReferenceFileList, ReferenceFileSelector, FilePreviewModal, HelpModal, Footer, GithubRepoCard, TextStyleSelector } from '@/components/shared';
 import { MarkdownTextarea, type MarkdownTextareaRef } from '@/components/shared/MarkdownTextarea';
 import { TemplateSelector, getTemplateFile } from '@/components/shared/TemplateSelector';
 import { listUserTemplates, type UserTemplate, uploadReferenceFile, type ReferenceFile, associateFileToProject, triggerFileParse, associateMaterialsToProject, createPptRenovationProject } from '@/api/endpoints';
+import { listStyleShells, type StyleShellSet } from '@/api/styleShell';
 import { useProjectStore } from '@/store/useProjectStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { devLog } from '@/utils/logger';
 import { useTheme } from '@/hooks/useTheme';
 import { useImagePaste, buildMaterialsMarkdown } from '@/hooks/useImagePaste';
@@ -199,9 +201,12 @@ export const Home: React.FC = () => {
   const t = useT(homeI18n);
   const { theme, isDark, setTheme } = useTheme();
   const { initializeProject, isGlobalLoading, switchTemplateMode } = useProjectStore();
+  const { user, logout } = useAuthStore();
   const { show, ToastContainer } = useToast();
 
   const [activeTab, setActiveTab] = useState<CreationType>('idea');
+  const [styleShellSets, setStyleShellSets] = useState<StyleShellSet[]>([]);
+  const [styleShellSetId, setStyleShellSetId] = useState<string>('');
   const [multiTemplateMode, setMultiTemplateMode] = useState(false);
   const [freeContent, setFreeContent] = useState('');
   const [reportMode, setReportMode] = useState(false);
@@ -283,6 +288,17 @@ export const Home: React.FC = () => {
   }, []);
 
   const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const fromQuery = searchParams.get('style_shell_set_id');
+    if (fromQuery) setStyleShellSetId(fromQuery);
+    listStyleShells()
+      .then((res) => {
+        const confirmed = (res.data?.sets || []).filter((s) => s.status === 'confirmed');
+        setStyleShellSets(confirmed);
+      })
+      .catch(() => setStyleShellSets([]));
+  }, [searchParams]);
+
   useEffect(() => {
     const action = searchParams.get('action');
     if (action === 'material-generate') {
@@ -672,7 +688,17 @@ export const Home: React.FC = () => {
         .filter(f => f.parse_status === 'completed')
         .map(f => f.id);
 
-      await initializeProject(activeTab as 'idea' | 'outline' | 'description', content, templateFile || undefined, styleDesc, refFileIds.length > 0 ? refFileIds : undefined, aspectRatio);
+      await initializeProject(
+        activeTab as 'idea' | 'outline' | 'description',
+        content,
+        templateFile || undefined,
+        styleDesc,
+        refFileIds.length > 0 ? refFileIds : undefined,
+        aspectRatio,
+        styleShellSetId
+          ? { styleShellSetId, styleShellMode: multiTemplateMode ? 'multi' : 'single' }
+          : undefined,
+      );
       
       // 根据类型跳转到不同页面
       const projectId = localStorage.getItem('currentProjectId');
@@ -846,6 +872,48 @@ export const Home: React.FC = () => {
               <span className="hidden sm:inline">{t('nav.history')}</span>
               <span className="sm:hidden">{t('nav.history')}</span>
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Layers size={16} className="md:w-[18px] md:h-[18px]" />}
+              onClick={() => navigate('/style-shells')}
+              className="text-xs md:text-sm hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
+              title="PPT 风格模板（借壳）"
+            >
+              <span className="hidden md:inline">风格模板</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<CreditCard size={16} className="md:w-[18px] md:h-[18px]" />}
+              onClick={() => navigate('/billing')}
+              className="text-xs md:text-sm hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
+              title="账户与订单"
+            >
+              <span className="hidden lg:inline">订单</span>
+            </Button>
+            {user ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<LogOut size={16} />}
+                onClick={() => { logout(); show({ message: '已退出登录', type: 'success' }); }}
+                className="text-xs md:text-sm hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
+                title={user.email}
+              >
+                <span className="hidden lg:inline max-w-[8rem] truncate">{user.email}</span>
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<UserRound size={16} />}
+                onClick={() => navigate('/auth')}
+                className="text-xs md:text-sm hover:bg-banana-100/60 hover:shadow-sm hover:scale-105 transition-all duration-200 font-medium"
+              >
+                <span className="hidden md:inline">登录</span>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -1230,6 +1298,36 @@ export const Home: React.FC = () => {
             className="mb-4"
             showToast={show}
           />
+
+          {/* 已确认的 PPT 风格壳（借壳不借文） */}
+          <div className="mb-4 pt-4 border-t border-gray-100 dark:border-border-primary">
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <div className="flex items-center gap-2">
+                <Layers size={18} className="text-orange-600 dark:text-banana flex-shrink-0" />
+                <h3 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
+                  使用 PPT 风格模板
+                </h3>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/style-shells')}>
+                提取新模板
+              </Button>
+            </div>
+            <select
+              className="w-full h-10 px-3 rounded-lg border border-gray-200 dark:border-border-primary bg-white dark:bg-background-secondary text-sm"
+              value={styleShellSetId}
+              onChange={(e) => setStyleShellSetId(e.target.value)}
+            >
+              <option value="">不使用（默认模板/文字风格）</option>
+              {styleShellSets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}（{s.page_count} 页）
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-foreground-secondary mt-1">
+              与「PPT 翻新」不同：这里只借视觉壳，不借旧文案。
+            </p>
+          </div>
 
           {/* 模板选择 */}
           <div className="mb-6 md:mb-8 pt-4 border-t border-gray-100 dark:border-border-primary">

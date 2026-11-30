@@ -125,7 +125,15 @@ interface ProjectState {
   setError: (error: string | null) => void;
   
   // 项目操作
-  initializeProject: (type: 'idea' | 'outline' | 'description' | 'blank', content: string, templateImage?: File, templateStyle?: string, referenceFileIds?: string[], aspectRatio?: string) => Promise<void>;
+  initializeProject: (
+    type: 'idea' | 'outline' | 'description' | 'blank',
+    content: string,
+    templateImage?: File,
+    templateStyle?: string,
+    referenceFileIds?: string[],
+    aspectRatio?: string,
+    options?: { styleShellSetId?: string; styleShellMode?: 'single' | 'multi' },
+  ) => Promise<void>;
   syncProject: (projectId?: string) => Promise<void>;
   
   // 页面操作
@@ -284,7 +292,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
   setError: (error) => set({ error }),
 
   // 初始化项目
-  initializeProject: async (type, content, templateImage, templateStyle, referenceFileIds, aspectRatio) => {
+  initializeProject: async (type, content, templateImage, templateStyle, referenceFileIds, aspectRatio, options) => {
     set({ isGlobalLoading: true, error: null });
     try {
       const request: any = {};
@@ -309,6 +317,11 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       // 添加画面比例（如果有）
       if (aspectRatio) {
         request.image_aspect_ratio = aspectRatio;
+      }
+
+      if (options?.styleShellSetId) {
+        request.style_shell_set_id = options.styleShellSetId;
+        request.style_shell_mode = options.styleShellMode || 'multi';
       }
 
       // 1. 创建项目

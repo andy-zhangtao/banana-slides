@@ -197,6 +197,8 @@ export interface CreateProjectRequest {
   template_image?: File;
   template_style?: string;
   image_aspect_ratio?: string;
+  style_shell_set_id?: string;
+  style_shell_mode?: 'single' | 'multi';
 }
 
 // API响应
