@@ -17,6 +17,21 @@ DEFAULT_BACKEND_PORT = 5011
 class Config:
     """Base configuration"""
     SECRET_KEY = os.getenv('SECRET_KEY', 'your-secret-key-change-this')
+
+    # When true, creation / style-shell / quota APIs require Bearer auth.
+    # Open-source / local default stays false.
+    AUTH_REQUIRED = os.getenv('AUTH_REQUIRED', 'false').lower() in ('1', 'true', 'yes')
+
+    # Public site URL (no trailing slash). Used to build epay notify_url when unset.
+    PUBLIC_BASE_URL = (os.getenv('PUBLIC_BASE_URL') or '').rstrip('/')
+
+    # 易支付（epay V1）— 支付宝收款。配齐前 provider=alipay/epay 会明确报错，不会假装已付。
+    # EPAY_API_URL 填平台根地址，如 https://pay.example.com/ ；也可直接填 .../submit.php
+    EPAY_API_URL = (os.getenv('EPAY_API_URL') or '').strip()
+    EPAY_PID = (os.getenv('EPAY_PID') or '').strip()
+    EPAY_KEY = (os.getenv('EPAY_KEY') or '').strip()
+    EPAY_NOTIFY_URL = (os.getenv('EPAY_NOTIFY_URL') or '').strip()
+    EPAY_RETURN_URL = (os.getenv('EPAY_RETURN_URL') or '').strip()
     
     # 数据库配置
     # Use absolute path to avoid WSL path issues

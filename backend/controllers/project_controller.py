@@ -4,12 +4,11 @@ Project Controller - handles project-related endpoints
 import json
 import logging
 import os
-import subprocess
 import traceback
 from datetime import datetime
 from pathlib import Path
 
-from flask import Blueprint, request, jsonify, current_app, Response, stream_with_context
+from flask import Blueprint, request, jsonify, current_app, Response, stream_with_context, g
 from sqlalchemy import desc
 from utils.validators import normalize_aspect_ratio
 from sqlalchemy.orm import joinedload
@@ -19,6 +18,9 @@ from werkzeug.utils import secure_filename
 from models import db, Project, Page, Task, ReferenceFile
 from services import ProjectContext, FileService
 from services.ai_service_manager import get_ai_service
+from services.auth_service import load_user_from_request, require_auth_if_enabled
+from services.deck_render_service import DeckRenderError, render_deck_to_page_images
+from services.style_shell_service import import_shell_into_project
 from services.task_manager import (
     task_manager,
     generate_descriptions_task,
@@ -231,6 +233,7 @@ def list_projects():
 
 
 @project_bp.route('', methods=['POST'])
+@require_auth_if_enabled
 def create_project():
     """
     POST /api/projects - Create a new project
@@ -241,7 +244,9 @@ def create_project():
         "idea_prompt": "...",  # required for idea type
         "outline_text": "...",  # required for outline type
         "description_text": "...",  # required for descriptions type
-        "template_id": "optional"
+        "template_id": "optional",
+        "style_shell_set_id": "optional confirmed shell",
+        "style_shell_mode": "single|multi"
     }
     """
     try:
@@ -277,6 +282,13 @@ def create_project():
             except ValueError as e:
                 return bad_request(str(e))
 
+        style_shell_set_id = data.get('style_shell_set_id') or None
+        style_shell_mode = data.get('style_shell_mode') or 'multi'
+        if style_shell_mode not in ('single', 'multi'):
+            return bad_request("style_shell_mode must be 'single' or 'multi'")
+
+        user = getattr(g, 'current_user', None) or load_user_from_request()
+
         # Create project
         project = Project(
             creation_type=creation_type,
@@ -285,16 +297,37 @@ def create_project():
             description_text=content if creation_type == 'descriptions' else None,
             template_style=template_style,
             image_aspect_ratio=image_aspect_ratio,
+            owner_user_id=user.id if user else None,
             status='DRAFT'
         )
         
         db.session.add(project)
         db.session.commit()
+
+        imported_assets = []
+        if style_shell_set_id:
+            try:
+                imported_assets = import_shell_into_project(
+                    project,
+                    style_shell_set_id,
+                    mode=style_shell_mode,
+                    enqueue_analyze=True,
+                )
+            except LookupError:
+                db.session.delete(project)
+                db.session.commit()
+                return not_found('StyleShellSet')
+            except ValueError as exc:
+                db.session.delete(project)
+                db.session.commit()
+                return bad_request(str(exc))
         
         return success_response({
             'project_id': project.id,
             'status': project.status,
-            'pages': []
+            'pages': [],
+            'style_shell_set_id': style_shell_set_id,
+            'imported_template_asset_ids': [a.id for a in imported_assets],
         }, status_code=201)
     
     except BadRequest as e:
@@ -1461,86 +1494,46 @@ def create_ppt_renovation_project():
         original_path = template_dir / safe_name
         file.save(str(original_path))
 
-        # Convert PPTX to PDF if needed
-        pdf_path = str(original_path)
-        if safe_name.lower().endswith(('.pptx', '.ppt')):
-            try:
-                subprocess.run(
-                    ['libreoffice', '--headless', '--convert-to', 'pdf', '--outdir', str(template_dir), str(original_path)],
-                    check=True, timeout=120, capture_output=True
-                )
-                pdf_name = safe_name.rsplit('.', 1)[0] + '.pdf'
-                pdf_path = str(template_dir / pdf_name)
-                if not os.path.exists(pdf_path):
-                    raise ValueError("PDF conversion failed - output file not found")
-                logger.info(f"Converted PPTX to PDF: {pdf_path}")
-            except subprocess.TimeoutExpired:
-                raise ValueError(
-                    "PPTX 转 PDF 超时，请稍后重试或手动转为 PDF 后上传。"
-                    if language == 'zh' else
-                    "PPTX to PDF conversion timed out. Please retry or convert to PDF manually before uploading."
-                )
-            except FileNotFoundError:
-                raise ValueError(
-                    "PPTX 转换需要安装 LibreOffice，但当前环境未检测到。请在本地将 PPTX 转为 PDF 后再上传。"
-                    if language == 'zh' else
-                    "PPTX conversion requires LibreOffice, which is not installed. Please convert your PPTX to PDF locally before uploading."
-                )
-
-        # Convert PDF to page images using PyMuPDF or pdf2image
+        # Convert PPTX/PDF to page images via shared deck renderer
         pages_dir = project_dir / "pages"
         pages_dir.mkdir(parents=True, exist_ok=True)
+        render_scratch = template_dir / "render_scratch"
+        render_scratch.mkdir(parents=True, exist_ok=True)
+
+        try:
+            _pdf_path, renders, first_size = render_deck_to_page_images(
+                str(original_path),
+                str(render_scratch),
+                dpi=144,  # ~2x 72dpi, close to previous Matrix(2,2)
+                max_pages=100,
+                language=language,
+            )
+        except DeckRenderError as exc:
+            raise ValueError(str(exc)) from exc
 
         page_image_paths = []
-        pdf_page_width = None
-        pdf_page_height = None
-        try:
-            import fitz  # PyMuPDF
-            doc = fitz.open(pdf_path)
-            # Extract page dimensions from the first page before rendering
-            if len(doc) > 0:
-                rect = doc[0].rect
-                pdf_page_width = rect.width
-                pdf_page_height = rect.height
-            for i, fitz_page in enumerate(doc):
-                try:
-                    mat = fitz.Matrix(2, 2)
-                    pix = fitz_page.get_pixmap(matrix=mat)
-                    img_path = str(pages_dir / f"page_{i + 1}_original.png")
-                    pix.save(img_path)
-                    page_image_paths.append(img_path)
-                except Exception as e:
-                    logger.error(f"Failed to render page {i + 1} with PyMuPDF: {e}")
-                    page_image_paths.append(None)
-            doc.close()
-        except ImportError:
-            # Fallback: use pdf2image
+        for render in renders:
+            src = render.get('path')
+            if not src:
+                page_image_paths.append(None)
+                continue
+            dest = pages_dir / f"page_{render['index']}_original.png"
             try:
-                from pdf2image import convert_from_path
-                images = convert_from_path(pdf_path, dpi=200)
-                for i, img in enumerate(images):
-                    try:
-                        # Extract page dimensions from the first image
-                        if pdf_page_width is None:
-                            pdf_page_width = img.width
-                            pdf_page_height = img.height
-                        img_path = str(pages_dir / f"page_{i + 1}_original.png")
-                        img.save(img_path, 'PNG')
-                        page_image_paths.append(img_path)
-                    except Exception as e:
-                        logger.error(f"Failed to render page {i + 1} with pdf2image: {e}")
-                        page_image_paths.append(None)
-            except ImportError:
-                raise ValueError("Neither PyMuPDF nor pdf2image is available for PDF rendering")
+                import shutil
+                shutil.copyfile(src, str(dest))
+                page_image_paths.append(str(dest))
+            except Exception as e:
+                logger.error(f"Failed to copy rendered page {render['index']}: {e}")
+                page_image_paths.append(None)
 
-        # Fail-fast if no pages rendered at all
         valid_pages = [p for p in page_image_paths if p is not None]
         if not valid_pages:
             raise ValueError("All pages failed to render from PDF")
 
         logger.info(f"Rendered {len(valid_pages)}/{len(page_image_paths)} page images from PDF")
 
-        # Set project aspect ratio from PDF page dimensions
+        pdf_page_width = first_size[0] if first_size else None
+        pdf_page_height = first_size[1] if first_size else None
         if pdf_page_width and pdf_page_height and pdf_page_width > 0 and pdf_page_height > 0:
             try:
                 raw_ratio = f"{int(round(pdf_page_width))}:{int(round(pdf_page_height))}"

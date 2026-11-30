@@ -2558,3 +2558,90 @@ def auto_match_templates_task(task_id: str, project_id: str,
                     task.error_message = str(exc)[:500]
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
+
+
+def extract_style_shell_task(task_id: str, set_id: str, language: str, app):
+    """EXTRACT_STYLE_SHELL — render PPT/PDF pages then de-text each page."""
+    if app is None:
+        raise ValueError('Flask app instance must be provided')
+
+    from services.style_shell_service import run_extract_style_shell
+    from models import StyleShellSet
+
+    with app.app_context():
+        task = Task.query.get(task_id)
+        if not task:
+            return
+        try:
+            _set_task_processing(task_id)
+            progress = run_extract_style_shell(set_id, language=language or 'zh')
+            task = Task.query.get(task_id)
+            if task:
+                task.status = 'COMPLETED' if progress.get('completed', 0) > 0 else 'FAILED'
+                task.completed_at = datetime.utcnow()
+                task.set_progress({
+                    'set_id': set_id,
+                    'stage': 'done',
+                    'total': progress.get('total', 0),
+                    'completed': progress.get('completed', 0),
+                    'failed': progress.get('failed', 0),
+                })
+                if task.status == 'FAILED':
+                    shell = StyleShellSet.query.get(set_id)
+                    task.error_message = (shell.error_message if shell else None) or 'Style shell extract failed'
+                db.session.commit()
+        except Exception as exc:
+            db.session.rollback()
+            import traceback
+            logger.error('EXTRACT_STYLE_SHELL task %s crashed: %s',
+                         task_id, traceback.format_exc())
+            task = Task.query.get(task_id)
+            if task:
+                task.status = 'FAILED'
+                task.error_message = str(exc)[:500]
+                task.completed_at = datetime.utcnow()
+                db.session.commit()
+            shell = StyleShellSet.query.get(set_id)
+            if shell and shell.status != 'preview_ready':
+                shell.status = 'failed'
+                shell.error_message = str(exc)[:500]
+                db.session.commit()
+
+
+def detext_style_shell_page_task(task_id: str, set_id: str, page_id: str, app):
+    """DETEXT_STYLE_SHELL_PAGE — retry a single page (optional async path)."""
+    if app is None:
+        raise ValueError('Flask app instance must be provided')
+
+    from services.style_shell_service import retry_page_detext
+
+    with app.app_context():
+        task = Task.query.get(task_id)
+        if not task:
+            return
+        try:
+            _set_task_processing(task_id)
+            page = retry_page_detext(set_id, page_id)
+            task = Task.query.get(task_id)
+            if task:
+                task.status = 'COMPLETED' if page.detext_status == 'completed' else 'FAILED'
+                task.completed_at = datetime.utcnow()
+                task.set_progress({
+                    'set_id': set_id,
+                    'page_id': page_id,
+                    'detext_status': page.detext_status,
+                })
+                if task.status == 'FAILED':
+                    task.error_message = page.detext_error
+                db.session.commit()
+        except Exception as exc:
+            db.session.rollback()
+            import traceback
+            logger.error('DETEXT_STYLE_SHELL_PAGE task %s crashed: %s',
+                         task_id, traceback.format_exc())
+            task = Task.query.get(task_id)
+            if task:
+                task.status = 'FAILED'
+                task.error_message = str(exc)[:500]
+                task.completed_at = datetime.utcnow()
+                db.session.commit()

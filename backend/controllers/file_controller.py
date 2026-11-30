@@ -90,6 +90,43 @@ def serve_template_asset(project_id, asset_id, filename):
         return error_response('SERVER_ERROR', str(e), 500)
 
 
+@file_bp.route('/style-shells/<set_id>/pages/<filename>', methods=['GET'])
+def serve_style_shell_page(set_id, filename):
+    """GET /files/style-shells/{set_id}/pages/{filename}"""
+    try:
+        safe_filename = secure_filename(filename)
+        file_dir = os.path.join(
+            current_app.config['UPLOAD_FOLDER'],
+            'style-shells',
+            set_id,
+            'pages',
+        )
+        file_path = os.path.join(file_dir, safe_filename)
+        if not os.path.exists(file_path):
+            return not_found('File')
+        return send_from_directory(file_dir, safe_filename)
+    except Exception as e:
+        return error_response('SERVER_ERROR', str(e), 500)
+
+
+@file_bp.route('/style-shells/<set_id>/<filename>', methods=['GET'])
+def serve_style_shell_root(set_id, filename):
+    """GET /files/style-shells/{set_id}/{filename} (original deck file, etc.)"""
+    try:
+        safe_filename = secure_filename(filename)
+        file_dir = os.path.join(
+            current_app.config['UPLOAD_FOLDER'],
+            'style-shells',
+            set_id,
+        )
+        file_path = os.path.join(file_dir, safe_filename)
+        if not os.path.exists(file_path):
+            return not_found('File')
+        return send_from_directory(file_dir, safe_filename)
+    except Exception as e:
+        return error_response('SERVER_ERROR', str(e), 500)
+
+
 @file_bp.route('/user-templates/<template_id>/<filename>', methods=['GET'])
 def serve_user_template(template_id, filename):
     """

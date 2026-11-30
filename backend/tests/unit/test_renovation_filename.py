@@ -44,45 +44,27 @@ def _post_renovation(client, filename: str, pdf_bytes: bytes):
 
 
 @pytest.fixture(autouse=True)
-def mock_heavy_deps():
+def mock_heavy_deps(tmp_path):
     """Mock 掉 AI、任务队列和 PDF 渲染，让文件保存逻辑正常运行"""
     mock_ai = MagicMock()
     mock_ai.extract_page_content.return_value = {
         'title': 'Test', 'points': [], 'description': ''
     }
 
-    # fitz 在 controller 内部 `import fitz`，需要 patch 全局模块
-    mock_fitz = MagicMock()
-    mock_doc = MagicMock()
-    first_page = MagicMock()
-    first_page.rect.width = 792
-    first_page.rect.height = 612
-    mock_doc.__len__ = MagicMock(return_value=1)
-    mock_doc.__iter__ = MagicMock(return_value=iter([first_page]))
-    mock_doc.__getitem__ = MagicMock(return_value=first_page)
-    mock_doc.close = MagicMock()
-    mock_fitz.open.return_value = mock_doc
-    mock_fitz.Matrix.return_value = MagicMock()
-
-    pix = MagicMock()
-    first_page.get_pixmap.return_value = pix
-
     from PIL import Image as PILImage
 
-    def fake_pix_save(path):
-        img = PILImage.new('RGB', (1, 1), color='white')
-        img.save(path, 'PNG')
-
-    pix.save.side_effect = fake_pix_save
+    def fake_render(src_path, output_dir, **kwargs):
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        page_path = out / 'page_1.png'
+        PILImage.new('RGB', (1, 1), color='white').save(page_path, 'PNG')
+        return str(src_path), [{'index': 1, 'path': str(page_path)}], (792.0, 612.0)
 
     with (
         patch('controllers.project_controller.get_ai_service', return_value=mock_ai),
         patch('controllers.project_controller.task_manager') as mock_tm,
-        patch('controllers.project_controller.subprocess.run'),   # 跳过 LibreOffice
+        patch('controllers.project_controller.render_deck_to_page_images', side_effect=fake_render),
         patch('services.file_parser_service.FileParserService', return_value=MagicMock()),
-        patch.dict('sys.modules', {
-            'fitz': mock_fitz,                                      # fitz 内联 import
-        }),
     ):
         mock_tm.submit_task = MagicMock()
         yield mock_tm

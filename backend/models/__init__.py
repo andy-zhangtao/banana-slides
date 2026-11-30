@@ -27,5 +27,13 @@ from .settings import Settings
 from .user_style_template import UserStyleTemplate
 from .project_template_asset import ProjectTemplateAsset
 from .export_run import ExportRun
+from .style_shell_set import StyleShellSet, StyleShellPage
+from .user import User, Plan, Order, Entitlement
 
-__all__ = ['db', 'Project', 'Page', 'Task', 'UserTemplate', 'PageImageVersion', 'Material', 'ReferenceFile', 'Settings', 'UserStyleTemplate', 'ProjectTemplateAsset']
+__all__ = [
+    'db', 'Project', 'Page', 'Task', 'UserTemplate', 'PageImageVersion',
+    'Material', 'ReferenceFile', 'Settings', 'UserStyleTemplate',
+    'ProjectTemplateAsset', 'ExportRun',
+    'StyleShellSet', 'StyleShellPage',
+    'User', 'Plan', 'Order', 'Entitlement',
+]
