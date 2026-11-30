@@ -6,8 +6,9 @@ ARG APP_COMMIT_SHA=
 ARG APP_COMMIT_SHORT_SHA=
 
 # 构建阶段
+# bookworm（glibc）避免 alpine/musl 下 @tailwindcss/oxide optional 原生包装丢
 # 如果指定了 DOCKER_REGISTRY，使用镜像源；否则使用官方源
-FROM ${DOCKER_REGISTRY:-}node:18-alpine AS builder
+FROM ${DOCKER_REGISTRY:-}node:20-bookworm-slim AS builder
 
 # 重新声明ARG（FROM之后ARG作用域失效，需要重新声明）
 ARG NPM_REGISTRY=
@@ -28,7 +29,9 @@ COPY frontend/package-lock.json* ./
 RUN if [ -n "$NPM_REGISTRY" ]; then \
         npm config set registry "$NPM_REGISTRY"; \
     fi && \
-    (npm install --frozen-lockfile || npm install)
+    (npm ci || npm install) && \
+    # npm optional-deps bug: ensure linux x64 glibc oxide binding is present
+    npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.3.5
 
 # 复制前端源代码
 COPY frontend/ ./
