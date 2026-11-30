@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom';
-import { Globe, Monitor, Moon, Sun } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Globe, Monitor, Moon, Settings, Sun } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from 'react-i18next';
 import logoUrl from '@/assets/logo.png';
@@ -13,6 +13,7 @@ type AppHeaderProps = {
 };
 
 export function AppHeader({ className }: AppHeaderProps) {
+  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const { theme, setTheme, isDark } = useTheme();
   const zh = i18n.language?.startsWith('zh');
@@ -72,6 +73,10 @@ export function AppHeader({ className }: AppHeaderProps) {
               </MenuItem>
               <MenuItem onClick={() => setTheme('system')}>
                 <Monitor /> {zh ? '系统' : 'System'}
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem onClick={() => navigate('/settings')}>
+                <Settings /> {zh ? '设置' : 'Settings'}
               </MenuItem>
             </MenuPopup>
           </Menu>

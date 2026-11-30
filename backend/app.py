@@ -110,12 +110,31 @@ def create_app():
         os.makedirs(export_folder_env, exist_ok=True)
         app.config['EXPORT_FOLDER'] = export_folder_env
 
-    # CORS configuration (parse from environment)
-    raw_cors = os.getenv('CORS_ORIGINS', f'http://localhost:{DEFAULT_FRONTEND_PORT}')
-    if raw_cors.strip() == '*':
+    # CORS: include default + worktree frontend ports so local FE can hit BE
+    # directly when not going through the Vite proxy (desktop / tooling).
+    def _worktree_frontend_port() -> int:
+        import hashlib
+        offset = int(hashlib.md5(_project_root.name.encode()).hexdigest()[:8], 16) % 500
+        return DEFAULT_FRONTEND_PORT + offset
+
+    raw_cors = os.getenv('CORS_ORIGINS', '').strip()
+    if raw_cors == '*':
         cors_origins = '*'
     else:
-        cors_origins = [o.strip() for o in raw_cors.split(',') if o.strip()]
+        defaults = [
+            f'http://localhost:{DEFAULT_FRONTEND_PORT}',
+            f'http://127.0.0.1:{DEFAULT_FRONTEND_PORT}',
+            f'http://localhost:{_worktree_frontend_port()}',
+            f'http://127.0.0.1:{_worktree_frontend_port()}',
+        ]
+        extra = [o.strip() for o in raw_cors.split(',') if o.strip()] if raw_cors else []
+        # preserve order, dedupe
+        seen = set()
+        cors_origins = []
+        for origin in defaults + extra:
+            if origin not in seen:
+                seen.add(origin)
+                cors_origins.append(origin)
     app.config['CORS_ORIGINS'] = cors_origins
     
     # Initialize logging (log to stdout so Docker can capture it)
